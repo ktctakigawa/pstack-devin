@@ -9,10 +9,10 @@ permissions:
 concurrency: sync-cursor-main
 jobs:
   sync:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Advance main to the official subtree without executing its files
+      - name: Advance cursor to the official subtree without executing its files
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -23,7 +23,7 @@ jobs:
           gh auth setup-git
           git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
           git remote add cursor https://github.com/cursor/plugins.git
-          git fetch --depth=1 origin refs/heads/main
+          git fetch --depth=1 origin refs/heads/cursor
           old=$(git rev-parse FETCH_HEAD)
           previous=$(git show -s --format='%(trailers:key=Upstream-Commit,valueonly)' "$old")
           [[ "$previous" =~ ^[0-9a-f]{40}$ ]]
@@ -41,4 +41,4 @@ jobs:
           git config user.name github-actions
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           next=$(git commit-tree "$tree" -p "$old" -m "chore: Cursor 公式の更新を同期" -m "Upstream-Commit: $new")
-          git push origin "$next:refs/heads/main"
+          git push origin "$next:refs/heads/cursor"
