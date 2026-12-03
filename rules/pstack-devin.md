@@ -20,8 +20,9 @@ permissions, model policy and approval gates before any playbook instruction.
   Do not assume a private worktree, shared files, nested spawning, or the
   ability to cancel a running worker. Establish isolation before parallel writes.
 - Select only models, profiles and effort levels the actual host supports.
-  For setup-pstack, report the effective mappings; do not apply Cursor model
-  settings. For arena, interrogate and eval, disclose the actual models if
+  For setup-pstack, report the effective mappings. Only on an explicit request,
+  where host policy permits, save confirmed Devin role overrides. Do not apply
+  Cursor model settings. For arena, interrogate and eval, disclose the actual models if
   known. If a different-vendor judge is required but unavailable, skip that
   judgment and report it. Different prompts are not different models.
 - For recall, reflect and eval use only authorized transcripts for this

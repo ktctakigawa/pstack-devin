@@ -5,6 +5,17 @@ description: Configure which models pstack uses per role and at what reasoning b
 
 # Setup pstack
 
+In Devin, follow this paragraph **instead of the Cursor steps below**. Read
+the [Devin adapter](../../docs/harness/devin.md) and the role defaults under
+[Poteto mode](../poteto-mode/SKILL.md). Detect the profiles or child modes
+the current host offers and show the mapping for each requested role. If the
+host manages role settings elsewhere, report that policy without writing a
+second config. Otherwise, only with the user's confirmation, update the selected
+`role: profile-or-mode` lines in `~/.config/devin/pstack-models.md`. Preserve
+unrelated entries. Accept `auto` or `inherit-parent` to omit a model override;
+never save an unverified slug. If persistence is unavailable, report the
+session mapping without claiming it was saved. Stop here on Devin.
+
 Write `~/.cursor/rules/pstack-models.mdc`, an always-applied rule that sets pstack's model per role.
 
 ## Steps
