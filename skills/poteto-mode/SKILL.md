@@ -85,19 +85,29 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents and child sessions
 
-**The chat that receives `/poteto-mode` runs the playbook itself.** Use `pstack-devin:poteto-agent` for direct playbook delegates in Devin Local unless the host specifies a replacement. Routed skills (`interrogate`, `swarm`) choose their own worker shape. In Devin Cloud custom plugin profiles do not load. Include the instructions from this plugin's `agents/poteto-agent.md` in each authorized child session prompt.
+**The chat that receives `/poteto-mode` runs the playbook itself.** Delegate through the workers already available in Devin. Cloud work is allowed through the CLI's existing cloud delegation or the current session's child-session tools. A handoff that replaces the parent session is not a parallel worker. Do not provision a service, configure Automations, or build an API wrapper to obtain a worker.
 
-**Defaults for every delegated worker.** Run workers in the background when supported and use read-only workers for read-only work. Send file pointers in Local. In Cloud give each child the repository, branch or commit, writable scope, expected output branch or report, verification command, and relevant instructions inline or as attachments. Do not assume a shared filesystem.
+### Worker selection
 
-**Role defaults in this Devin port.** Where host policy permits, `/setup-pstack` can write `~/.config/devin/pstack-models.md`. Read its per-role overrides when available. Accept only profiles and modes the current surface supports. Ignore foreign model slugs. `inherit-parent` and `auto` mean omit the model or mode override.
+Use this section for direct delegates and for standalone `arena`, `swarm`, `interrogate`, and `no-comments` calls. Reading it to select a worker does not activate the rest of poteto-mode.
 
-- Implementation, prose and judgment: use the local delegate pinned to `swe-2-max`, subject to host overrides; prefer a `swe-2-max` Cloud child when the tool offers it, otherwise inherit the parent.
-- Trivial mechanical edits and verification: use the default local worker or a Cloud child inheriting the parent.
-- Review and design panels: assign independent lenses such as correctness, design simplicity and operations. Disclose when vendor diversity is unavailable. A second opinion from the same model is not a different-vendor judgment.
+1. Inspect the current host's available profiles and delegation tools. In Local, `run_subagent` selects a **profile**, not a model name from the prompt. Use its current schema and read results with `read_subagent`. In Cloud, use only the child-session modes the current tool exposes. If no suitable worker is available, report the delegation unavailable; do not claim an inline self-review is independent.
+2. Use existing host role settings first. Otherwise, if present, read the requested role from `~/.config/devin/pstack-models.md`. This optional file contains pstack preferences, not a Devin-native configuration file. No setup is needed for the defaults below. Local values name available profiles; Cloud values name supported child modes. Ignore incompatible entries and report the fallback once. Never read Cursor role settings or pass Cursor model IDs to Devin.
+3. In Local, `auto` and `inherit-parent` select `subagent_general`, which inherits the parent model. Merely omitting a model from a custom profile does not ensure inheritance. A custom profile's `model:` pins its model; `subagent_explore` uses the host's default subagent model, which may differ from the parent's. Use a profile only when its instructions and tools support the task; a read-only explorer cannot replace a worker that needs unavailable integrations or execution tools.
+4. For implementation, prose, and judgment, default to `pstack-devin:poteto-agent`, whose model is `swe-2-max`, subject to host policy. If that profile or model is unavailable, use an available `subagent_general` and give it the same worker and poteto-mode file instructions. Report the fallback. Mechanical work and verification default to `subagent_general`; small read-only lookups can use `subagent_explore` when its tools suffice. In Cloud inherit the parent unless a valid role preference selects an exposed mode.
+5. Panel roles (`arena runners`, `arena cross-judge pool`, `interrogate reviewers`) may list multiple available profiles or child modes. Use already-available profiles with distinct known models when possible. Otherwise use separate workers with independent briefs and disclose that model diversity is unverified or absent. A different-vendor judge requires known, different vendors for the parent and judge. If either is unknown or no eligible worker exists, skip that judgment and report why. Different profiles or prompts do not prove different models.
 
-**Match the worker to the job.** Small read-only lookups can stay inline. Use independent workers for authorized code-writing, adversarial reviews, races and independent prototypes. In Cloud omit `devin_mode` when the preferred mode is unavailable. Never substitute Lite merely to save cost or pass a foreign pstack model slug to a Devin tool.
+`/setup-pstack` can show or optionally save these preferences. It is not a prerequisite for using any workflow. Use only supported reasoning controls; do not construct model IDs by appending effort suffixes.
 
-You own each subagent's and child session's work. Inspect its diff or report and write your own summary.
+### Worker briefs and lifecycle
+
+**Direct playbook delegates read poteto-mode in full.** In Local, include the exact absolute paths to this skill and `worker.md`, including when a native general profile replaces `poteto-agent`. Routed skills choose their own brief and profile. In Cloud custom plugin profiles do not load: supply the body of the required definition from `agents/` and the relevant skill and worker instructions in the child prompt, or point to the child's installed copy at the same revision. A poteto-agent brief includes the complete poteto-mode and worker instructions. A profile name alone does not transfer those instructions.
+
+Run workers in the background when supported. Give each worker the repository, exact branch or commit, scope, output location, verification command, and evidence to return. Local workers do not inherit the parent's conversation, and Cloud children do not share its filesystem. Include the necessary context explicitly.
+
+Before parallel writes, establish and verify a separate Git worktree or an already-available isolated child environment for each writer. Distinct report files suffice only for read-only work. If isolation cannot be provided, run write tasks serially and report that change. Do not assume a new profile creates a worktree. Delegate nested work only when the current host and profile allow it; otherwise have the parent dispatch it.
+
+You own each worker's work. Inspect its diff or report and write your own summary. Check each worker's actual completion or cancellation state before cleanup or claiming a stop. Interrupting the parent does not establish that its children have terminated.
 
 **Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
 
