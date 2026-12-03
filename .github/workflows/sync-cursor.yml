@@ -1,0 +1,44 @@
+name: Mirror official Cursor pstack
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+concurrency: sync-cursor-main
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Advance main to the official subtree without executing its files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --bare mirror.git
+          cd mirror.git
+          gh auth setup-git
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git remote add cursor https://github.com/cursor/plugins.git
+          git fetch --depth=1 origin refs/heads/main
+          old=$(git rev-parse FETCH_HEAD)
+          previous=$(git show -s --format='%(trailers:key=Upstream-Commit,valueonly)' "$old")
+          [[ "$previous" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --depth=1 cursor "$previous"
+          test "$(git rev-parse "$old^{tree}")" = "$(git rev-parse "$previous:pstack")"
+          git fetch --depth=1 cursor refs/heads/main
+          new=$(git rev-parse FETCH_HEAD)
+          tree=$(git rev-parse "$new:pstack")
+          test "$(git cat-file -t "$tree")" = tree
+          if [[ "$tree" = "$(git rev-parse "$old^{tree}")" ]]; then exit 0; fi
+          if git cat-file -e "$tree:.github/workflows" 2>/dev/null; then
+            echo "Upstream contains workflows; review before mirroring." >&2
+            exit 1
+          fi
+          git config user.name github-actions
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          next=$(git commit-tree "$tree" -p "$old" -m "chore: Cursor 公式の更新を同期" -m "Upstream-Commit: $new")
+          git push origin "$next:refs/heads/main"

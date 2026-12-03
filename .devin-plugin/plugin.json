@@ -1,0 +1,6 @@
+{
+  "name": "pstack-devin",
+  "description": "Cursor's pstack skills with a Devin execution adapter.",
+  "license": "MIT",
+  "platforms": ["local", "cloud"]
+}
