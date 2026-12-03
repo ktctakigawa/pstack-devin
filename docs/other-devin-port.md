@@ -7,8 +7,12 @@ installable branch; install this repository, not `cursor/plugins` or a zip.
 The Devin manifest uses the separate `pstack-devin` namespace.
 
 Enable GitHub Actions and allow this workflow to push fast-forward updates to
-`cursor`. The schedule checks every six hours; run it manually from `main` to
-refresh sooner. Do not edit `cursor`. To update the distributed port, review
+`cursor`. The sync is scheduled for the start of every hour. To test without waiting,
+select **Mirror official Cursor pstack** in Actions, choose **Run workflow**
+on `main`, and inspect the `sync` job. A manual run performs a real sync:
+if the upstream tree is unchanged, `cursor` stays at the same commit.
+Private repository runs count toward the account's Actions allowance.
+Do not edit `cursor`. To update the distributed port, review
 and merge a pull request from `cursor` into `main`, keeping this adapter and resolving conflicts
 explicitly. The sync job does not install or publish upstream changes to users.
 
