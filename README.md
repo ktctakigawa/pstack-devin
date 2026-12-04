@@ -38,7 +38,7 @@ so start a new session when you want to work without poteto-mode.
 | Skills, rules and task steps | Devin's plugin and session tools | Available on Local and Cloud, subject to host support. |
 | Parallel tasks and reviews | Existing subagent profiles and background execution | Each writer needs an isolated output. Confirm completion or cancellation for each worker. |
 | Model selection | Bundled SWE, Opus, Codex and Gemini profiles; optional per-role choices | Local model access depends on the account. Different prompts on one model do not provide a different-vendor review. |
-| Cloud work | The CLI's supported Cloud workflow or an already-available child-session tool | Cloud children receive their own instructions and checkout details; Local custom profiles do not load there. |
+| Cloud work | The CLI's supported Cloud workflow, or an already-available child-session tool on an already-running Cloud session | Cloud workers receive their own instructions and checkout details. A running Cloud worker can use its native child-session capability. For the CLI's non-interactive workflow, see the Devin execution guide; local custom profiles and model preferences do not carry over. |
 | Recall and evaluation | Current conversation, native history tools or a supplied Devin export | Missing history or child tool traces remain missing evidence. |
 | Continued work | Native goal continuation, where supported | A goal is not a timed wake-up and does not promise unlimited execution. |
 | Timed or recurring work | A native scheduler only when the installed host actually exposes one | Otherwise unsupported; the plugin does not create a replacement scheduler. |

@@ -105,7 +105,7 @@ A whole program, such as a migration across many packages, has no playbook of it
 
 ## Run many projects in parallel
 
-Give each body of work its own Devin session and isolated worktree, or use an already-available native Cloud handoff. Local work depends on the local process and machine remaining active. A Cloud handoff is useful only when the current host exposes it and the necessary repository access is already available; this guide does not provision that service. Workers receive the relevant instructions from [`worker.md`](../../skills/poteto-mode/worker.md) and the selected playbook. Cloud workers need those instructions supplied directly because plugin `agents/` profiles are Local-only.
+Give each body of work its own Devin session and isolated worktree, or launch one with `devin --cloud -p` from Local. Local work depends on the local process and machine remaining active. The Cloud route depends on the current Cloud setup and the necessary repository access already being available; this guide does not provision that service. Workers receive the relevant instructions from [`worker.md`](../../skills/poteto-mode/worker.md) and the selected playbook. Cloud workers need those instructions supplied directly because plugin `agents/` profiles are Local-only.
 
 A few habits help:
 

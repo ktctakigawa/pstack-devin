@@ -112,7 +112,7 @@ A long chat accumulates context from the last task. When you change subjects, sa
 
 ## Isolate parallel work
 
-Several writers sharing a working tree, ports, or build output can overwrite each other's work. Give each writer a separate branch and worktree, plus separate ports and data directories when it runs the app. A worktree isolates source files; it does not isolate every runtime resource. If Devin already exposes a suitable Cloud handoff or child-session tool, an isolated Cloud worker is another option. Check what that tool actually provides; Cursor's `/in-cloud` is not a Devin command.
+Several writers sharing a working tree, ports, or build output can overwrite each other's work. Give each writer a separate branch and worktree, plus separate ports and data directories when it runs the app. A worktree isolates source files; it does not isolate every runtime resource. An isolated Cloud worker is another option: use `devin --cloud -p` from Local, or a child-session tool already exposed inside a running Cloud worker. Check what the route actually provides; Cursor's `/in-cloud` is not a Devin command.
 
 For local work, ask for a worktree up front:
 
