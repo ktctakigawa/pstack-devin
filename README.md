@@ -50,9 +50,10 @@ poteto-mode.
 
 The implementation default remains SWE. Local comparison and review panels
 default to one Opus, one Codex, and one Gemini worker when those models are
-available. `/pstack:setup-pstack` can assign models per role or choose available
-models closer to Cursor's defaults. Each worker has its own model usage.
-Cursor's reasoning-budget settings are not copied into Devin's model names.
+available. In Local, ask `/pstack:setup-pstack` to match Cursor with the
+`large`, `medium`, or `small` budget. Setup resolves each role to a Devin model
+variant with the matching reasoning level and speed tier when available.
+Each worker has its own model usage. Fast variants can have different rates.
 
 Cloud Automations, the upstream Benny Slack automation pack and Cursor webhook
 dashboards are outside this port. Bugbot and Devin Review setup is also outside

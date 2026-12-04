@@ -74,13 +74,19 @@ Fable and Opus share a vendor, so one cannot cross-judge the other as a differen
 vendor. Every worker consumes its own model usage; choosing a different mix can
 change credit or quota use.
 
-Cursor's automatic reasoning-budget ladder is not reproduced. Devin supports
-thinking levels for some models, but its documented custom-profile fields do
-not expose a per-worker reasoning setting. Use an exact variant only if the
-installed host lists and supports it; do not invent fields or append Cursor's
-`xhigh`/`fast` suffixes. Configuration and source checks do not prove live model
-selection, parallel execution, or result collection; those still need a Devin
-runtime check.
+[Setup pstack](../../skills/setup-pstack/SKILL.md) offers the Cursor role
+mapping with `large`, `medium`, and `small` budgets in Local. For example, on
+`large`, Opus implementation uses XHigh Fast, the Opus panel seat uses High
+Fast, and the Gemini 4 Neon seat uses XHigh standard. `medium` and `small` lower
+each seat by one and two effort levels respectively.
+
+Setup selects the exact identifier from Devin's model catalog and pins it in a
+native profile's `model:`. For example, `claude-opus-5-5-xhigh-fast` pins both
+XHigh and Fast. Other families can use different identifiers for their speed
+tiers. Availability varies by account, and setup asks before saving a
+substitution. The Local profiles apply to CLI/Desktop; Cloud child sessions
+only expose their own supported modes. Catalog and profile checks are separate
+from live worker launch, effective model selection, and result collection.
 
 ## History and session state
 

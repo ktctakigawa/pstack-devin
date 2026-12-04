@@ -1,6 +1,6 @@
 ---
 name: setup-pstack
-description: Configure pstack's models per role using Devin's native worker profiles, including model discovery and creating a profile for a selected model. Use for /setup-pstack, "configure pstack models", "match Cursor's models", "pstack budget", or changing pstack's worker choices. Basic use needs no setup.
+description: Configure pstack's per-role models, reasoning budget, and fast variants with Devin's native worker profiles. Use for /setup-pstack, "configure pstack models", "match Cursor's models", "pstack budget", or changing pstack's worker choices. Basic use needs no setup.
 ---
 
 # Setup pstack
@@ -26,9 +26,24 @@ Use these role names:
 
 Show the effective profile or mode, configured model/alias, resolved model if known, vendor, and any fallback for each requested role. Validate each entry against this host. In Local, `auto` and `inherit-parent` resolve to `subagent_general`. In Cloud they mean inherit the parent without a mode override. Each panel entry creates one worker, including duplicates and aliases; the cross-judge pool creates only one eligible judge. A list of profiles using one model is not a multi-model panel.
 
-The bundled Opus, Codex, and Gemini profiles can serve any role, not only panels. If the user asks to follow Cursor's model choices, prefer detected Opus models for implementation, judgment/prose, and `swarm workers`; prefer detected Fable/Opus/Gemini models for the three panel seats. Fable and Opus share Anthropic as their vendor. If a requested family is unavailable, show the gap and a suitable available alternative, such as the bundled Codex profile, without calling it the same model mix. Preserve existing user choices outside the requested changes.
+### Match Cursor's reasoning budget and fast variants (Local)
 
-A budget request is not permission to invent reasoning controls. Use only model variants or controls confirmed by the installed host. The documented custom-profile format has no reasoning-effort field, so Cursor's automatic budget ladder and `xhigh`/`fast` suffixes are not reproduced by default. State that limit, and use the user's model preferences to choose among available models. Do not claim a cheaper model or a particular price without current evidence.
+When asked to match Cursor's model choices, start from the following large-budget targets for the requested roles. An explicit full Cursor match selects this mapping; a budget or speed change alone keeps the current role assignments, family versions and panel order. Fable and Opus share the same vendor. Preserve choices outside the request.
+
+| Role | Model and effort at `large` |
+| --- | --- |
+| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | Opus 5.5 `xhigh` fast |
+| `swarm workers` | Opus 5.5 `high` fast |
+| `arena runners`, `interrogate reviewers` | Fable 5.2 `high` standard, Opus 5.5 `high` fast, Gemini 4 Neon `xhigh` standard |
+| `arena cross-judge pool` | Opus 5.5 `high` fast, Gemini 4 Neon `xhigh` standard |
+
+When asked to match Cursor, default to `large` if no budget is specified. Use `large` for the table's targets, `medium` for one step down, and `small` for two steps down on `xhigh → high → medium → low`, stopping at `low`. Compute each seat from the table on every Cursor-matching run, including when reapplying a budget. A budget-only request for the current assignments targets `xhigh`, `high`, or `medium` respectively unless the user supplies a per-role effort. A speed-only change keeps the configured effort; an effort-only change keeps the configured speed. For an alias or profile with unknown effective effort or speed, resolve it from the host or ask for the missing choice. Keep `auto` and `inherit-parent` unless the user chooses a pinned model.
+
+Select each variant from the live catalog by model family and version, effort, and speed tier. Pin its complete Devin identifier in the profile's `model:`. For example, Devin lists Opus 5.5 XHigh Fast as `claude-opus-5-5-xhigh-fast` and GPT-6.2 Sol XHigh Fast as `gpt-6-2-sol-xhigh-priority`. Other families may use a different identifier or have no Fast tier. Use the catalog's label and exact identifier; do not synthesize suffixes, add profile fields for effort or speed, or call the session-wide `/fast` command.
+
+If the target effort is unavailable, propose the highest available effort at or below it in the same model family/version and speed tier. If none exists, mark the entry as needing a choice. Report every deviation and get confirmation before saving a lower effort, a different model, or a different speed tier. Show the resolved effort, speed tier, and any catalog usage-rate difference for the proposed profiles before saving. Honor requests for an exact match by leaving unavailable entries unresolved.
+
+In Cloud, use only the modes exposed by the child-session tool. The Local profile mapping and its budget ladder apply only to Local.
 
 ## 3. Apply only requested preferences
 

@@ -105,7 +105,7 @@ Use this section for direct delegates and for standalone `arena`, `swarm`, `inte
 | `arena runners`, `interrogate reviewers` | `pstack:poteto-opus`, `pstack:poteto-codex`, `pstack:poteto-gemini` |
 | `arena cross-judge pool` | `pstack:poteto-opus`, `pstack:poteto-gemini`, `pstack:poteto-codex` (ordered pool; one judge) |
 
-`/setup-pstack` can show or save role choices and create a native profile for a selected model that lacks one. It is not a prerequisite for these defaults. A request to follow Cursor's model mix can select available Opus models for implementation and verification and available Fable/Opus/Gemini models for panels. The port's defaults above differ; do not describe the Codex seat as a Fable match. Use only supported reasoning controls. Devin's documented custom-profile fields do not include a per-worker reasoning level; do not add an invented field or construct model IDs with Cursor's effort/fast suffixes. An exact variant is usable only when the installed host lists and supports it.
+[Setup pstack](../setup-pstack/SKILL.md) can save role choices, apply Cursor's budget and speed targets, and create native profiles that pin the verified model variants. Read the exact `model:` of a selected custom profile to check its effort and speed tier against the Local catalog. If the user requires an exact variant and it is unavailable, leave that role or panel seat blocked. Report any permitted replacement with its effort and speed tier when known.
 
 ### Worker briefs and lifecycle
 
