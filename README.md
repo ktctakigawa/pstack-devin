@@ -1,4 +1,22 @@
-# pstack
+# pstack for Devin
+
+An unofficial Devin port of [Lauren Tan's pstack for Cursor](https://github.com/cursor/plugins/tree/main/pstack), maintained by [ktctakigawa](https://github.com/ktctakigawa). This is not an official Cursor or Cognition distribution.
+
+```sh
+devin plugins install ktctakigawa/pstack-devin
+```
+
+Start a new Devin session and invoke `/pstack-devin:poteto-help` for the skill guide, or `/pstack-devin:poteto-mode` to use the workflow. Installing the plugin does not activate the mode.
+
+The default branch, `main`, is the Devin distribution. The `cursor` branch mirrors the official `pstack/` directory. The hourly sync updates **only the mirror**. [Compare the current branch tips](https://github.com/ktctakigawa/pstack-devin/compare/cursor..main) to see exactly what the port changes.
+
+Read the [Devin adapter](docs/harness/devin.md) for worker delegation and limitations. For example, independent reviews from one model do not qualify as a cross-vendor panel. Not all workflows have been exercised on Devin Local and Cloud.
+
+[Maintenance and verification](docs/other-devin-port.md) · [Contributing](docs/other-contributing.md) · [Reporting security issues](docs/other-security.md) · [MIT license and upstream copyright](LICENSE)
+
+## Original Cursor README
+
+The following is the upstream author's introduction and instructions for Cursor and Claude Code. For Devin, use the installation instructions above.
 
 i'm [poteto](https://x.com/poteto). i'm not a president or ceo, but i've worked with millions of lines of code at Meta, Netflix, and Cursor. i'm also on the react core team where i help build and maintain react compiler.
 
