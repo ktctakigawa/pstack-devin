@@ -26,16 +26,22 @@ approval gates before any playbook instruction.
   `run_subagent` selects a profile, not a model supplied in the prompt. Read its
   result through the native result tool. In Cloud, delegate only if an existing
   child-session tool is available and authorized; do not set up an API bridge.
-  Pass the exact skill path (or its relevant instructions if the filesystem
-  is not shared), base revision, writable scope and evidence to return.
+  Pass the exact skill path and `skills/poteto-mode/worker.md` path (or their
+  relevant instructions if the filesystem is not shared), base revision,
+  writable scope and evidence to return, including for standalone skills.
   Do not assume a private worktree, shared files, nested spawning, or the
   ability to cancel a running worker. Establish isolation before parallel writes.
   An interruption or a stopped wait is not proof that a child has terminated.
 - Select only models, profiles and effort levels the actual host supports.
+  Bundled Opus, Codex and Gemini profiles support per-role model choices in
+  Local; verify account access through the native model list before use.
   For setup-pstack, report the effective mappings. Only on an explicit request,
-  where host policy permits, save confirmed Devin role overrides. Do not apply
-  Cursor model settings. Optional role mappings use the same Worker selection
-  rules for every entry point. Never require setup-pstack for the defaults.
+  where host policy permits, save confirmed Devin role overrides and create
+  any native profile needed for the selected model. Do not apply Cursor model
+  settings or invent reasoning fields. Optional role mappings use the same
+  Worker selection rules for every entry point. Never require setup-pstack
+  for the defaults. Each panel entry is one worker; an ordered cross-judge
+  pool selects one eligible judge. Honor the user's model and usage limits.
   For arena, interrogate and eval, disclose the actual models if
   known. If a different-vendor judge is required but unavailable, skip that
   judgment and report it. Different prompts are not different models.

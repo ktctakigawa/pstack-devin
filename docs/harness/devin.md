@@ -13,7 +13,7 @@ playbooks and delegated work, even without invoking poteto-mode first.
 | Questions, todo lists, file searches | The session's native question, task-list and search tools | Follow the host's permissions and available tool set. |
 | `Task` and background workers | Local `run_subagent` with an available profile; native result reading | A prompt cannot select a different model by itself. Background workers can use only already-approved tools. |
 | Cloud workers | An already-available native Cloud delegation tool, including the CLI's supported Cloud workflow | Do not create an API integration or Cloud Automation to obtain a missing tool. |
-| Per-role models | [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection) and optional `/pstack:setup-pstack` | Local custom profiles choose models with `model:`. Cloud modes must be offered by the current tool. |
+| Per-role models | Bundled model profiles, [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection), and optional `/pstack:setup-pstack` | Local profiles choose models with `model:`. Model access depends on the account. Cloud modes must be offered by the current tool. |
 | Separate writable outputs | Native isolation when offered, or separate Git worktrees for the task | Assign and verify each worker's location before concurrent writes. Separate conversations do not imply separate checkouts. |
 | Cancel or pause | Native cancellation when available, followed by each worker's terminal status | Stopping a parent turn or its wait does not prove the child stopped. Otherwise report which stops are unconfirmed. |
 | UI/CLI proof and cleanup | Available native interface tools, project drivers and cleanup checks | Missing required live proof remains an incomplete gate. Do not require cursor-team-kit. |
@@ -27,18 +27,60 @@ Do not assume shared files or nested spawning.
 
 ## Models without required setup
 
-Start with the available native profiles. The bundled implementation profile
-pins `swe-2-max`, subject to availability and host policy. Resolve a missing or
-rejected profile through Worker selection and report the actual fallback.
+The plugin includes these Local profiles. Check account access with
+`devin models list --format json` or the installed native model list before
+selecting one; installation alone does not establish model access.
+
+| Profile | Configured model | Default use |
+| --- | --- | --- |
+| `pstack:poteto-agent` | `swe-2-max` | Implementation, judgment, and prose |
+| `pstack:poteto-opus` | `opus` | Comparison and review panels; eligible cross-judge |
+| `pstack:poteto-codex` | `codex` | Comparison and review panels; eligible cross-judge |
+| `pstack:poteto-gemini` | `gemini` | Comparison and review panels; eligible cross-judge |
+
+Any role can select another available profile. The three family aliases are
+documented by Devin and track the latest family versions; they do not pin an
+exact version or reasoning level. Distinguish the configured alias, a resolved
+identifier from model discovery, and a runtime-confirmed model. The CLI's
+subagent panel does not currently display the effective model. Resolve a
+missing or rejected selection through Worker selection and report the fallback.
 `auto` and `inherit-parent` select the native parent-inheriting profile in
 Local; omitting a custom profile's `model:` does not guarantee inheritance.
 
-For `/arena`, `/interrogate` and evaluation, use already-available profiles with
-known models when the task calls for model diversity. A same-model panel can
-provide independent perspectives, but cannot count as a different-vendor check.
-If that check cannot run, report it skipped and preserve any required gate.
-Optional role overrides use one mapping for both standalone skills and
-poteto-mode. Do not write Cursor model settings or invent model identifiers.
+For `/arena`, `/interrogate` and evaluation, the default Local panel has one
+Opus, one Codex, and one Gemini worker, subject to model availability and the
+user's usage limits. A configured panel runs one worker per entry, even when
+entries repeat; concurrency limits control batching. The cross-judge pool is
+ordered Opus, Gemini, Codex and selects only one available worker from a known
+vendor different from the parent's. A same-model panel can provide independent
+attempts, but cannot count as a different-vendor check. If a required model mix
+or judge is unavailable, report the gap rather than treating it as a pass.
+
+`/pstack:setup-pstack` can assign these profiles to other roles and create a
+native Local profile with a verified `model:` for another selected model. For
+example, ask it to use Opus for implementation and SWE for verification. The
+same role mapping applies to standalone skills and poteto-mode. Custom profiles
+use Devin's standard agent directories; no external router or service is needed.
+
+### Differences from Cursor's model defaults
+
+Role-specific model selection and independent model panels are supported by
+these instructions. Their defaults are intentionally different: implementation
+stays on SWE, verification inherits the parent, and the panel uses Codex where
+Cursor's current panel uses Fable. Setup can select available Opus models for
+implementation and verification and available Fable/Opus/Gemini models for
+panels. It must detect a real Fable identifier rather than assume an alias.
+Fable and Opus share a vendor, so one cannot cross-judge the other as a different
+vendor. Every worker consumes its own model usage; choosing a different mix can
+change credit or quota use.
+
+Cursor's automatic reasoning-budget ladder is not reproduced. Devin supports
+thinking levels for some models, but its documented custom-profile fields do
+not expose a per-worker reasoning setting. Use an exact variant only if the
+installed host lists and supports it; do not invent fields or append Cursor's
+`xhigh`/`fast` suffixes. Configuration and source checks do not prove live model
+selection, parallel execution, or result collection; those still need a Devin
+runtime check.
 
 ## History and session state
 
@@ -94,7 +136,7 @@ still meet its own checks. Do not mark a required skipped step as complete.
 ## Official references
 
 The installed version and host policy determine what is available. These
-references were checked on 2026-12-03; a static source review is not a live
+references were checked on 2026-12-04; a static source review is not a live
 Devin execution test.
 
 - [CLI commands and transcript export](https://docs.devin.ai/cli/reference/commands)

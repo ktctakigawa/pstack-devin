@@ -26,8 +26,9 @@ To use the workflow for a task:
 ```
 
 Installing the plugin does not activate poteto-mode. Basic use does not require
-`/pstack:setup-pstack`; run it only if you want to inspect or change the
-available role-to-profile choices. Invoked skills remain in the conversation,
+`/pstack:setup-pstack`; run it to inspect or change the models assigned to roles,
+including creating a native profile for another available model. Invoked skills
+remain in the conversation,
 so start a new session when you want to work without poteto-mode.
 
 ## What this port uses
@@ -36,7 +37,7 @@ so start a new session when you want to work without poteto-mode.
 | --- | --- | --- |
 | Skills, rules and task steps | Devin's plugin and session tools | Available on Local and Cloud, subject to host support. |
 | Parallel tasks and reviews | Existing subagent profiles and background execution | Each writer needs an isolated output. Confirm completion or cancellation for each worker. |
-| Model selection | Available models and native worker profiles | Different prompts on one model do not provide a different-vendor review. |
+| Model selection | Bundled SWE, Opus, Codex and Gemini profiles; optional per-role choices | Local model access depends on the account. Different prompts on one model do not provide a different-vendor review. |
 | Cloud work | The CLI's supported Cloud workflow or an already-available child-session tool | Cloud children receive their own instructions and checkout details; Local custom profiles do not load there. |
 | Recall and evaluation | Current conversation, native history tools or a supplied Devin export | Missing history or child tool traces remain missing evidence. |
 | Continued work | Native goal continuation, where supported | A goal is not a timed wake-up and does not promise unlimited execution. |
@@ -46,6 +47,12 @@ so start a new session when you want to work without poteto-mode.
 The [Devin execution guide](docs/harness/devin.md) explains the tool mappings,
 model choices and limitations. Standalone skills follow the same rules as
 poteto-mode.
+
+The implementation default remains SWE. Local comparison and review panels
+default to one Opus, one Codex, and one Gemini worker when those models are
+available. `/pstack:setup-pstack` can assign models per role or choose available
+models closer to Cursor's defaults. Each worker has its own model usage.
+Cursor's reasoning-budget settings are not copied into Devin's model names.
 
 Cloud Automations, the upstream Benny Slack automation pack and Cursor webhook
 dashboards are outside this port. Bugbot and Devin Review setup is also outside
