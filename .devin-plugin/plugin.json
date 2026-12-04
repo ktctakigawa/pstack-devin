@@ -1,5 +1,5 @@
 {
-  "name": "pstack-devin",
+  "name": "pstack",
   "description": "pstack workflows using Devin's native skills, workers and available session tools.",
   "license": "MIT",
   "platforms": ["local", "cloud"]

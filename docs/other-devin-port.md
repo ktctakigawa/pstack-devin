@@ -4,7 +4,8 @@
 (the `pstack` directory of the recorded upstream commit). Each mirror commit
 stores its source in an `Upstream-Commit` trailer. `main` is the default and
 installable branch; install this repository, not `cursor/plugins` or a zip.
-The Devin manifest uses the separate `pstack-devin` namespace.
+The Devin manifest uses the `pstack` namespace, so skills are invoked as
+`/pstack:<skill>`. The repository source remains `ktctakigawa/pstack-devin`.
 
 Enable GitHub Actions and allow this workflow to push fast-forward updates to
 `cursor`. The sync is scheduled for the start of every hour. To test without waiting,

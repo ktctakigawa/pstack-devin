@@ -16,17 +16,17 @@ devin plugins install ktctakigawa/pstack-devin
 Start a new Devin session, then enter:
 
 ```text
-/pstack-devin:poteto-help
+/pstack:poteto-help
 ```
 
 To use the workflow for a task:
 
 ```text
-/pstack-devin:poteto-mode fix the duplicate export rows. reproduce the bug, then fix and verify.
+/pstack:poteto-mode fix the duplicate export rows. reproduce the bug, then fix and verify.
 ```
 
 Installing the plugin does not activate poteto-mode. Basic use does not require
-`/pstack-devin:setup-pstack`; run it only if you want to inspect or change the
+`/pstack:setup-pstack`; run it only if you want to inspect or change the
 available role-to-profile choices. Invoked skills remain in the conversation,
 so start a new session when you want to work without poteto-mode.
 
@@ -56,7 +56,7 @@ other supporting services.
 ## Learn the workflows
 
 Use the [guide](docs/guide/README.md) or ask
-`/pstack-devin:poteto-help` for a task-specific prompt. The
+`/pstack:poteto-help` for a task-specific prompt. The
 [skill catalog](skills/poteto-help/SKILL.md) covers the bundled workflows and
 principles. The [original upstream README](https://github.com/cursor/plugins/blob/main/pstack/README.md)
 documents the Cursor distribution; its installation and host-specific features

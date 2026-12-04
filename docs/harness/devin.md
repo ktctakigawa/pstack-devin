@@ -1,6 +1,6 @@
 # Running pstack on Devin
 
-Install the plugin, start a session, and invoke `/pstack-devin:<name>`.
+Install the plugin, start a session, and invoke `/pstack:<name>`.
 Use the native tools the current Devin surface actually exposes. There is no
 required automation service, infrastructure deployment or model setup step.
 The [execution rules](../../rules/pstack-devin.md) apply to individual skills,
@@ -13,7 +13,7 @@ playbooks and delegated work, even without invoking poteto-mode first.
 | Questions, todo lists, file searches | The session's native question, task-list and search tools | Follow the host's permissions and available tool set. |
 | `Task` and background workers | Local `run_subagent` with an available profile; native result reading | A prompt cannot select a different model by itself. Background workers can use only already-approved tools. |
 | Cloud workers | An already-available native Cloud delegation tool, including the CLI's supported Cloud workflow | Do not create an API integration or Cloud Automation to obtain a missing tool. |
-| Per-role models | [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection) and optional `/pstack-devin:setup-pstack` | Local custom profiles choose models with `model:`. Cloud modes must be offered by the current tool. |
+| Per-role models | [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection) and optional `/pstack:setup-pstack` | Local custom profiles choose models with `model:`. Cloud modes must be offered by the current tool. |
 | Separate writable outputs | Native isolation when offered, or separate Git worktrees for the task | Assign and verify each worker's location before concurrent writes. Separate conversations do not imply separate checkouts. |
 | Cancel or pause | Native cancellation when available, followed by each worker's terminal status | Stopping a parent turn or its wait does not prove the child stopped. Otherwise report which stops are unconfirmed. |
 | UI/CLI proof and cleanup | Available native interface tools, project drivers and cleanup checks | Missing required live proof remains an incomplete gate. Do not require cursor-team-kit. |

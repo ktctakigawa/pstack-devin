@@ -2,9 +2,10 @@
 trigger: always_on
 ---
 
-Apply this adapter only when following a skill from `pstack-devin`. Installing
-the plugin does not activate poteto-mode. Follow the user's and host's scope,
-permissions, model policy and approval gates before any playbook instruction.
+Apply this adapter only when following a skill from this Devin distribution
+of `pstack` (`ktctakigawa/pstack-devin`). Installing the plugin does not activate
+poteto-mode. Follow the user's and host's scope, permissions, model policy and
+approval gates before any playbook instruction.
 
 - Use the native features already available in the current Devin session.
   Local CLI/Desktop and Cloud are supported surfaces, with different tools.
@@ -14,7 +15,7 @@ permissions, model policy and approval gates before any playbook instruction.
   The upstream Benny pack and Cursor webhook UI setup are outside this port.
 - Treat the directory containing the selected skill's `skills/` tree as the
   plugin root. Read sibling skills, playbooks, principles, and scripts there,
-  not from a Cursor cache or a different installed copy named `pstack`.
+  not from a Cursor cache or another installation.
 - Map Cursor's `AskQuestion` to the available user question tool, todo lists
   to the task list, and `Grep`/`Glob` to read-only searches. If a skill asks
   to create a persistent skill or rule, use the approved Devin/project scope;
