@@ -6,9 +6,7 @@ disable-model-invocation: true
 
 # Ketchup video
 
-Follow [`/ketchup`](../ketchup/SKILL.md), but show what happened in a short subtitled video instead of its summary and visuals. Its window starts at the last message the user wrote before `/ketchup-video`, not before any earlier `/ketchup`. Writing and rendering the video, outside the repo, is the one exception to its read-only rule. Use video rendering and frame-inspection tools already available in this environment; this skill does not add a native Devin video feature. If either capability is unavailable or the render fails, say so and use ketchup's text summary and action items. Do not provision a media service to satisfy this skill.
-
-When rendering succeeds and is checked, the reply is ketchup's opening sentence, the video, one line naming any work left that you can do yourself, and the action items. Embed the video only when the host supports it; otherwise give the accessible artifact path or link. When the video shows a call's options, call each option by the name the video gives it.
+Follow [`/ketchup`](../ketchup/SKILL.md), but show what happened in a short subtitled video instead of its summary and visuals. Its window starts at the last message the user wrote before `/ketchup-video`, not before any earlier `/ketchup`. Writing and rendering the video, outside the repo, is the one exception to its read-only rule. The reply is ketchup's opening sentence, the embedded video, one line naming any work left that you can do yourself, and the action items. When the video shows a call's options, call each option by the name the video gives it. If the render fails, say so in one line and give only the calls.
 
 ## Slides
 

@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Technical writing
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 Write so a tired engineer understands on the first read.
 
 - Cut every word that does no work.

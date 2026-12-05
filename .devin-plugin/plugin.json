@@ -1,6 +1,11 @@
 {
   "name": "pstack",
-  "description": "pstack workflows using Devin's native skills, workers and available session tools.",
+  "version": "0.15.51-devin",
+  "description": "pstack workflows for Devin Local, generated from Cursor's pstack with a Devin adapter.",
   "license": "MIT",
-  "platforms": ["local", "cloud"]
+  "homepage": "https://github.com/ktctakigawa/pstack-devin",
+  "repository": "https://github.com/ktctakigawa/pstack-devin",
+  "platforms": [
+    "local"
+  ]
 }

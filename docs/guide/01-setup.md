@@ -1,53 +1,66 @@
-# Set up pstack for Devin
+# Set up pstack
 
-Install the plugin, start a Devin session, and give it a task with a checkable result. Picking models or configuring an external service is not required for ordinary use.
+In this page you install the plugin, pick which models pstack uses, and run your first task. Setup is one command plus a short conversation.
 
 ## Install the plugin
 
-In your terminal, run:
-
-```sh
-devin plugins install ktctakigawa/pstack-devin
-```
-
-Start a new Devin session. Plugin skills use a `pstack:` prefix, such as `/pstack:poteto-help`. The [Devin adapter](../harness/devin.md) explains how the plugin uses the tools available in Local and Cloud. This guide describes the Devin distribution; upstream Cursor and Claude Code installation instructions are not the setup path here.
-
-## Run your first task
-
-Pick something real but small, and describe it the way you would to a colleague:
+In a Cursor chat, run:
 
 ```text
-/pstack:poteto-mode add a --json flag to this command. text output stays byte-identical. verify both.
+/add-plugin pstack
 ```
 
-The mode matches a playbook and uses its steps as the task plan. You can then type normal follow-ups. Devin keeps the loaded skill's instructions in the session; no Cursor Custom Mode key combination is needed. Start poteto-mode in each new session and say "new task" when changing subjects. See [Devin's skill documentation](https://docs.devin.ai/product-guides/skills).
+Cursor confirms the plugin is installed.
 
-Installing the plugin makes its rules and skills available. It does not start a task or activate every skill. The repository contains 59 skill entries and 22 playbooks; their presence is not proof that every workflow has been exercised in both Devin environments. The adapter names capability limits, including unsupported Cursor routine setup.
+In Claude Code, run `/plugin marketplace add cursor/plugins`, then `/plugin install pstack@cursor-plugins`. Claude Code prefixes plugin commands, so each command in this guide takes a `pstack:` prefix there, such as `/pstack:setup-pstack`, which writes its model rule to `~/.claude/rules/pstack-models.md`. The [Claude Code adapter](https://github.com/cursor/plugins/blob/main/pstack/docs/harness/claude-code.md) covers the other differences.
 
-## Inspect worker choices when you need to
+## Pick your models
 
-For a question about models, cost, or which worker handles a role, run:
+Run:
 
 ```text
-/pstack:setup-pstack
+/setup-pstack
 ```
 
-[`/pstack:setup-pstack`](../../skills/setup-pstack/SKILL.md) shows the native profiles or child modes available in the current environment. It changes choices only when requested. Basic workflows use the defaults in [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection), so a missing preferences file does not block a task.
+[`/setup-pstack`](../../skills/setup-pstack/SKILL.md) detects the models you have access to, asks for a reasoning budget, shows you each role (code delegates, judgment, the review panels), and asks what you want. Answer the questions. It writes `~/.cursor/rules/pstack-models.mdc`, a small rule every pstack skill reads.
 
-Local delegation chooses a profile. The bundled implementation profile `pstack:poteto-agent` pins Claude Opus 5.5 XHigh Fast. If it is unavailable, the shared selection rules use an available native worker with the required instructions. `subagent_general` inherits the parent model. `subagent_explore` and unpinned custom profiles use the host's default subagent model. `auto` and `inherit-parent` select `subagent_general` in Local; they are not model IDs. A profile's name alone does not establish which model ran.
+The defaults are the same as the `large` budget. Code, prose, and judgment run on Opus 5.5 at `xhigh` reasoning, and the review panels and swarm workers run at `high`. No role runs above `xhigh`. Outside a review panel, Fable 5.2 runs only when you name it for a task or after two Opus 5.5 runs of the same brief fail their check. `medium` lowers each role one level and `small` lowers it two, and both spend fewer tokens.
 
-Cloud does not load plugin `agents/` profiles. It can use the child/session tools already exposed in that environment, with the relevant instructions included. If those tools are absent, pstack reports the limitation instead of asking you to register an API, set up Cloud Automations, or build a replacement worker service.
+You only override what you care about. A role with no line in the rule keeps the skill's default. To restore a default, delete that role's line. A rerun of `/setup-pstack` keeps any role whose model differs from the default. When a default changes, a rule written before the change still pins the old default until you run `/setup-pstack` again. That run replaces the old defaults it recognizes, tells you which, and keeps your other choices. To drop a pin it does not recognize, delete that role's line or the file first.
 
-Host-managed role settings take precedence. If you explicitly want saved pstack preferences and the host does not manage them, setup can use `~/.config/devin/pstack-models.md`. This is a small preferences file read by the skills, not a native Devin configuration file or a model router. Follow the host's reload requirements after a change; a saved setting alone does not prove a worker used it.
+You might be wondering what happens if you use Auto. Set a role to `inherit-parent` or `auto` and pstack omits the subagent `model` field, so the subagent inherits your parent chat model. Both values mean the same thing, and neither is a model slug. For a panel role the value is a list, and one subagent runs per entry, so the list length sets the panel size. Setup also configures `swarm workers`, the default model for every `/swarm` worker unless a race names a model for each arm.
 
-## Give the agent a way to verify the result
+## Accept the verification offers, or don't
 
-Use the project's existing tests and app driver first. When no repeatable app check exists, run [`/pstack:create-verification-skill`](../../skills/create-verification-skill/SKILL.md). It creates `.agents/skills/verify-<app>/`, or uses the project's existing supported `.devin/skills/` location, and proves one real feature before calling the skill ready. If the required browser, terminal, or other driver is unavailable, it reports the missing proof.
+At the end of setup, `/setup-pstack` looks for a way to prove app behavior in your project, either a `verify-*` skill or an existing harness. If it finds neither, it offers once to generate one with [`/create-verification-skill`](../../skills/create-verification-skill/SKILL.md).
 
-For a concurrency rule or another property that ordinary tests rarely reach, [`/pstack:create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md) can create a bounded check. Both are optional, task-specific additions. [Verify and ship](./06-verify-and-ship.md) explains when each is useful.
+Say yes and it writes `.cursor/skills/verify-<app>/`, a project-local skill that teaches agents to drive your app the way a user does. It proves the skill works once before handing it over. Say no and setup moves on. You can run `/create-verification-skill` yourself any time. [Verify and ship](./06-verify-and-ship.md#create-a-project-verification-skill) covers it in depth.
+
+If you're new to pstack, say yes. An agent that can check its own work keeps going until the check passes. An agent that can't hands every result back to you to check by hand. Of everything in this guide, the verification skill pays off the most.
+
+Then setup offers once to generate a formal verification skill with [`/create-formal-verification-skill`](../../skills/create-formal-verification-skill/SKILL.md), unless the project already has one. Tests check the cases someone thought to write. A formal verification skill checks one key property of your code, such as "a job never runs twice at once", in every case within a stated scope. Say yes when your code has concurrency, retries, a state machine, or a parser, where a bug is costly and tests rarely reach the case that breaks. Otherwise say no, and run it later if that changes. [Verify and ship](./06-verify-and-ship.md#prove-a-property-with-a-formal-verification-skill) covers it.
+
+After setup, start a new chat. The model rule applies to new sessions.
 
 ## Keep the cost in check
 
-Additional workers and review panels add work. Use a small panel, select only models and profiles the host actually offers, and reserve the full workflow for tasks that benefit from it. If the available reviewers share a model, the result can still be independently reviewed, but it is not a verified cross-vendor panel. Setup reports that limitation without provisioning another service.
+pstack spends extra tokens on subagents and review panels. That's the price of the rigor. To spend fewer:
 
-Next: [Route work through `/pstack:poteto-mode`](./02-poteto-mode.md).
+- Rerun `/setup-pstack` and pick a smaller reasoning budget or cheaper models. A strong model in the main chat with cheaper, faster models in the code roles is a good split.
+- Set a role to `auto` or `inherit-parent` so it runs on the chat's own model.
+- Shorten a panel list. Each entry runs one subagent.
+- Save `/poteto-mode` for work that needs rigor. A small, obvious edit doesn't.
+
+## Run your first task
+
+Pick something real but small, and describe it the way you'd describe it to a colleague:
+
+```text
+/poteto-mode add a --json flag to this command. text output stays byte-identical. verify both.
+```
+
+Watch the todo list. Its first items are the matched playbook's steps copied in, the Feature playbook for this prompt.
+
+From here you can type normal follow-ups. To keep `/poteto-mode` on for the whole chat, pick it from the `/` menu with Option+Enter (Mac) or Alt+Enter (Windows) instead of Enter. That makes it a [Custom Mode](https://cursor.com/docs/skills#using-a-skill-as-a-custom-mode), which stays in context on every turn until you exit it. Custom Modes are available in the Agents Window and the CLI. Plain Enter attaches the skill to one message, and it fades as the chat moves on.
+
+Next: [Route work through `/poteto-mode`](./02-poteto-mode.md).

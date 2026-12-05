@@ -1,34 +1,36 @@
 ---
 name: automate-me
-description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill with native skill files and unslop, optionally pulling fresh evidence from accessible recent transcripts."
+description: "Use for \"automate me\", \"create/update/refresh my -mode skill\", \"turn/capture my preferences or working style into a skill\", or wanting agents to follow how the user works. Drafts or revises a personal -mode skill via create-skill + unslop, optionally pulling fresh evidence from recent transcripts."
 disable-model-invocation: true
 ---
 
 # Automate me
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
-This flow combines an inline history review (step 1), native skill authoring, and the **unslop** skill for prose. Use an installed authoring skill if available; otherwise create or edit the supported `SKILL.md` directly. It does not require another editor's built-in skill or a separate history service.
+This skill orchestrates three others: an inline mining pass (see step 1), Cursor's built-in `create-skill` (authoring), and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.
 
 ## Flow
 
 ### 0. Check for an existing skill
 
-Look in the active project's `.agents/skills/` and established `.devin/skills/` for a mode skill matching the user's handle. Include a personal skill directory only when the active host exposes it and it is in scope. Do not scan unrelated projects or edit an installed plugin cache. If one exists, confirm intent through the available native question tool or a short chat question, unless they already said "update my skill" or similar:
+Look recursively for `.cursor/skills/**/*-mode/SKILL.md` and `~/.cursor/skills/*-mode/SKILL.md` matching the user's handle. Mode skills can live in a personal category directory (`.cursor/skills/<handle>/`), not only at the top level. If one exists, confirm intent with `AskQuestion` (unless they already said "update my skill" or similar):
 
 - Update the existing skill (default for repeat runs)
 - Start fresh (rare, ask why before doing it)
 
 Update mode changes the rest of the flow:
-- Step 1 mines only history since the skill was last edited when its revision time is known (`git log -1 --format=%cI <path>` for a tracked skill); otherwise use the stated history window and disclose the missing revision marker.
+- Step 1 mines only history since the skill was last edited (`git log -1 --format=%cI <path>`).
 - Step 2 asks what's changed or missing, not what to capture from zero.
 - Step 4 edits the existing file in place. Preserve sections the user hasn't contradicted. Revise ones with new evidence. Add new sections only for genuinely new rules.
 
 ### 1. Mine their history
 
-Locate authorized history before fanning out: the native session view, the current or user-provided transcript, or supplied Devin CLI `--export` ATIF files. When those do not cover the period, open `sessions.db` in the CLI data directory read-only and read only sessions whose working directory is the active project. Its schema is internal and version-dependent, so report the history as unavailable if it cannot be read as expected. Agent Memory can supply leads and source links, but verify repeated preferences in the underlying records before treating them as evidence. Scope history to the active project and the user's requested period. Do not read another data directory, scan other projects, or create a history collector. If only this conversation is available, say so and use the user's explicit preferences without claiming a pattern across unseen sessions.
+Locate the active workspace's transcripts before fanning out. The system prompt names the workspace's `agent-transcripts/` directory. Use only that path. Don't glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.
 
-Survey recent agent conversations within that scope for recurring patterns. If enough records are available, split the identified history among native subagents using the available profiles in the Subagents section of **poteto-mode**. Otherwise read it directly. Each worker receives exact in-scope records and returns a short list of patterns with session or file/message references. A summary can suggest a preference but cannot prove which tools a child used; those claims require actual tool-call records. Default signals worth hunting:
+Survey recent agent conversations within that scope for recurring patterns. Run multiple parallel subagents across slices of history (e.g. last 2-4 weeks, split into 3 slices so each has enough material). Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill. Each slice mining subagent reads transcripts from the workspace-scoped path the parent provides, looks for the signals below, and returns a short structured list of patterns it saw with evidence pointers. Default signals worth hunting:
 
 - Response preferences (length, tone, format, "dumb it down" corrections)
 - Delegation habits (subagents, models, specialized workflows, parallelism)
@@ -41,9 +43,9 @@ Cross-check across slices before elevating a signal. Patterns seen in 2+ slices 
 
 ### 2. Ask the user directly
 
-History misses intent that hasn't come up yet. Ask only about material gaps not already settled by the user. Prefer an available native structured-question tool, using only its supported arguments and option limits; otherwise ask a short chat question.
+Mining misses intent that hasn't come up yet. Use the `AskQuestion` tool (structured multi-choice) rather than asking the user to type from scratch.
 
-Start with one or two concrete questions about the missing preferences, with a few choices when useful. Follow up only when the answer affects the skill. Do not require a specific question API or repeat preferences already supplied.
+Shape: one or two questions with 4-6 options each, `allow_multiple: true` for category questions. Start broad ("Which areas matter most?"), then follow up on selected areas with specific options. After the structured rounds, one free-form chat question catches anything the options missed.
 
 Don't dump 20 questions.
 
@@ -64,27 +66,27 @@ The **poteto-mode** skill shows the shape. Read it for granularity. Don't copy i
 
 ### 4. Draft the skill
 
-Use an installed native authoring skill when available, or edit the skill file directly. Placement:
+Use Cursor's built-in `create-skill` skill to author the skill. Placement:
 
-- Path: preserve an existing editable source skill's location. For a new project mode, use `.agents/skills/<handle>-mode/SKILL.md` or the project's established `.devin/skills/<handle>-mode/SKILL.md`. For personal scope, use a user-owned skill directory explicitly supported by the active host. Do not write an installed plugin cache or an unverified editor-specific path.
+- Path: preserve an existing mode skill's category. For a new mode, use `.cursor/skills/<handle>/<handle>-mode/SKILL.md` when the repo has an established personal category for that handle. Otherwise default to `.cursor/skills/<handle>-mode/SKILL.md` in the project (or `~/.cursor/skills/<handle>-mode/` if the user prefers a personal skill).
 - Handle: the user's first name or chosen identifier.
 - Frontmatter `description`: trigger on their name + `/<handle>-mode` + "work in their style", not on generic keywords like "write code" or "review PR".
-- Frontmatter formatting: include `name` and `description`. Keep `description` as one YAML scalar. Quote it or use `description: >-` with indented continuation lines when punctuation or wrapping requires it.
+- Frontmatter formatting: follow `create-skill`'s YAML rules. Keep `description` as one YAML scalar. Quote it or use `description: >-` with indented continuation lines when punctuation or wrapping requires it.
 - Frontmatter `disable-model-invocation: true` by default. Opt out only if the user explicitly wants their mode to apply on every turn.
 
 ### 5. Iterate on prose
 
-Apply the **unslop** skill and the available authoring guidance to every line. Validate frontmatter and referenced files.
+Apply the **unslop** skill and `create-skill`'s writing guidelines to every line.
 
 Show the draft to the user and take feedback. Expect multiple iterations. Cut ruthlessly. A mode skill is not a manual.
 
 ### 6. Land it
 
-For an authorized repository change, work in a worktree from its default branch, commit the scoped changes, and open a PR. Don't push to the default branch directly. A personal skill outside a repository is saved to its supported user-owned location without creating a repository or PR. Confirm the saved path and report what was checked; do not claim the host loaded it unless that was observed.
+Work in a worktree off main. Commit and open a PR. Don't push to main directly.
 
 ## Guardrails
 
-- **Don't overfit to one conversation.** Inferred habits need repeated evidence, and conflicting signals need clarification. A preference the user explicitly asks to preserve is sufficient without mining more history.
+- **Don't overfit to one conversation.** A preference stated once and contradicted another time is noise. Require multiple instances before codifying it.
 - **Don't be clever.** Restating other skills' contents, inventing metaphors, or writing "poetic" prose for an agent reader is cost without benefit. Keep it operational.
 - **Reference, don't inline.** Other skills the user relies on should appear as path references, not pasted excerpts. Same for any principle docs they maintain elsewhere.
 - **Keep sections minimal.** Only add a section if the user has a specific, non-default rule there. "Communicate clearly" is not a section. "Short paragraphs. Tables when comparing options. Bullets only when items are genuinely parallel." is.
@@ -93,12 +95,12 @@ For an authorized repository change, work in a worktree from its default branch,
 
 ## Evaluation
 
-A `-mode` skill is subjective output. An automated benchmark loop isn't useful here. Review it with the user: does it read like them? Did it miss anything? Then save the agreed version.
+A `-mode` skill is subjective output. A `create-skill`-style test/iterate benchmark loop isn't useful here. Vibe-check with the user: does it read like them? Did it miss anything? Then ship.
 
 Run a description-optimization loop only if the skill's trigger accuracy turns out to be a problem in practice.
 
 ## When not to use
 
-- User wants a task-specific skill (not working conventions): use the native authoring workflow alone, with no history mining.
+- User wants a task-specific skill (not working conventions): `create-skill` alone, no mining required.
 - User wants to capture one narrow workflow (e.g. "how I write commit messages"). That's a regular skill, not a mode skill.
 

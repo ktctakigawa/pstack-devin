@@ -2,10 +2,13 @@
 
 Target `main` for fixes to the Devin adapter. Do not send changes to `cursor`:
 it is a mirror, and the sync job checks its tree against the recorded upstream
-commit. For a change that should affect Cursor users too, start with
+commit. Do not edit `skills/`, `agents/` or `docs/guide/` either: they are
+generated, and a check fails when they differ from the generator's output.
+Change Devin's behavior in the [Devin adapter](harness/devin.md). For a change
+to a skill's text, start with
 [upstream pstack](https://github.com/cursor/plugins/tree/main/pstack).
 
-For a bug report, include the Devin surface (Local or Cloud), plugin revision,
+For a bug report, include the Devin surface (CLI or Desktop), plugin revision,
 skill invoked, expected result, and what happened. Remove credentials, private
 prompts, repository contents and account identifiers from examples.
 

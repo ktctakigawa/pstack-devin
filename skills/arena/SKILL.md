@@ -6,7 +6,7 @@ disable-model-invocation: true
 
 # Arena
 
-Read the [Devin adapter](../../docs/harness/devin.md) and [Worker selection](../poteto-mode/SKILL.md#worker-selection), including for a standalone invocation.
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
 
 Open a todolist with one entry per phase (Frame, Fan out, Cross-judge, Pick, Graft, Verify) before launching anything.
 
@@ -16,25 +16,18 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
-3. Resolve `arena runners` through the shared worker-selection rules. Launch one worker per entry in the resolved list. Check account access to each selected model first. Respect concurrency limits by batching or running serially. For unavailable entries, follow the shared fallback rules; reusing a model is allowed for independent attempts only when the task does not require an exact mix, and must be disclosed. In Local pass profile identifiers to `run_subagent`; do not pass raw model names or Cursor settings. In Cloud use the available native child modes and report if model diversity cannot be established. If two independent candidates cannot run, report the comparison unavailable.
-4. Establish a separate Git worktree or an available isolated child environment for each candidate that edits or runs mutating checks. A separate report path is enough only when the underlying work is read-only. For a new standalone artifact, separate output directories are sufficient if no other writable inputs are shared. Verify the paths before launching, per the **separate-before-serializing-shared-state** principle skill. If isolation is unavailable, run candidates serially and disclose it.
+3. Pick the runners from the `arena runners` line in `~/.cursor/rules/pstack-models.mdc`, by default `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`. An `auto` or `inherit-parent` entry is the parent model, so omit `model` and spawn `generalPurpose`. If the Task tool rejects a slug, use the nearest valid slug of the same family or drop the seat, keep at least two runners, and say so. Families go by prefix, and the longest match wins: `claude-fable-*`, `claude-*`, and `gemini-*`, after dropping a leading `cursor-`. Any other slug's family is its text before the first hyphen. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each subagent's reasoning level per the Subagents section of the **poteto-mode** skill.
+4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
 
 ## Phase B: Fan out
 
-Start the N workers with Devin's native delegation tools, in the background when supported. Use the profiles or modes selected in Phase A and the current tool schema. Give each the same task, the exact source revision, shared grounding, its verified output location, and instructions to produce the artifact and a short rationale naming the alternatives it considered and what it rejected. For Cloud children, supply the grounding and required worker instructions in their own environment or inline; local file paths alone are not a handoff.
+Spawn all N subagents in one message with `run_in_background: true`, each with the task, the path to the shared grounding, its own output path, and instructions to produce the artifact and a short rationale naming the alternatives it considered and what it rejected.
 
-For Local workers, include the exact path to the installed
-`skills/poteto-mode/worker.md` and the relevant task instructions, even when
-arena or interrogate is invoked on its own. Keep evaluator-only instructions
-and model labels out of blinded candidate briefs.
-
-If a candidate produces no output, proceed with N-1 and note the dropout. With only one result, report that no candidate comparison ran.
+If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, resolve `arena cross-judge pool` through the shared Devin worker-selection rules. Use the configured pool or the bundled Local default, in order, and launch only the first available judge whose known vendor differs from the parent's known vendor. Neither a different profile name nor `auto`/`inherit-parent` proves vendor diversity. Fable and Opus have the same vendor. If either vendor is unknown, or no eligible profile or child mode is available, skip this phase and record why. Do not require setup just to use an eligible bundled profile.
-
-Give the judge read-only scope, the worker instructions as in Phase B, and enough tool access to inspect the artifacts. While you read in Phase D, it scores each candidate by path label against each rubric criterion and recommends a base. Use the native worker result, not a claim that a judge was started.
+After all Phase B candidates complete, spawn one readonly judge from the `arena cross-judge pool` line in `~/.cursor/rules/pstack-models.mdc`, by default `claude-opus-5-5-high-fast`, `gemini-4-neon-xhigh`. The judge is never from the parent's vendor, and Fable counts as Claude for that check, so use the first entry from another vendor. An `auto` or `inherit-parent` entry is the parent model. If you do not know the parent's model, use the first real slug and say that the vendor check did not run. If the Task tool rejects a slug, use the nearest valid slug of the same family, then the next such entry, or skip the judge, and say so. While you read in Phase D, the judge scores each candidate, by path label, on each rubric criterion and recommends a base.
 
 ## Phase D: Pick a base
 

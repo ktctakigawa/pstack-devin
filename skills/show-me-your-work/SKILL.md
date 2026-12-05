@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Show me your work
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 Keep one canonical log.
 
 ## The format
@@ -54,7 +56,7 @@ Commit it only when the work is ambitious enough that a reviewer needs the trail
 
 ## Audit the log against the transcript
 
-At the end of the run, before handing back, check the log told the truth. Use this run's available native session history or a transcript/export explicitly identified for this run. Devin CLI writes an export only when launched with `--export <path>`; do not assume an export was enabled or that it contains child tool traces. Agent Memory can point to the run or its artifacts, but it is never proof that a tool ran. Do not search unrelated chats or assume a Cursor transcript directory exists. If a complete transcript is unavailable, audit against the current run's visible tool results and saved artifacts, and report which claims could not be checked. A parent summary is not proof of a child's tool calls. If a child's execution record is missing or inaccessible, mark that child's operation `UNVERIFIED`. Walk this run's rows against what actually happened. Each stretch of them begins at one of this run's `start` rows, or at the first row if this run created the log, and ends at the next `start` row of another run:
+At the end of the run, before handing back, check the log told the truth. Read this run's transcript under the active workspace's `agent-transcripts/` directory (the system prompt names the path). Don't glob across `~/.cursor/projects/*/`. That reads unrelated private chats. Walk this run's rows against what actually happened. Each stretch of them begins at one of this run's `start` rows, or at the first row if this run created the log, and ends at the next `start` row of another run:
 
 - Check that every row maps to a real decision or action.
 - Check that each row's evidence resolves and shows what the row claims.
@@ -64,14 +66,14 @@ Correct the log, not the story. The audit never edits or removes a row, even an 
 
 ## Cross-model review of the trail
 
-Before handing back, use an available native subagent profile on another vendor's model when one is exposed. Devin Local can use profiles with model choices, but a profile name alone does not prove which vendor ran. Report the actual profile and model when known. If no different-vendor profile is available, use a fresh available reviewer and state that model diversity was not verified. If no separate reviewer can run, perform the audit yourself and state that independent review is missing; self-review does not satisfy that check. Do not build a model-routing service for this step. The reviewer reads the audit trail and the available evidence for this run, then flags what the user should pay attention to. It scans for risk rather than redoing the work. Follow the Subagents section of the **poteto-mode** skill for native delegation and any available reasoning controls.
+Before handing back, spawn a subagent on another vendor's model than the one that did the work. Self-review is not a substitute. The subagent reads the audit trail and the run's transcript, then flags what the user should pay attention to. Not a redo of the work, a scan for what's suboptimal or risky. Pick each subagent's reasoning level for the job, per the Subagents section of the **poteto-mode** skill.
 
 - Decisions logged with weak or absent evidence.
 - Verification steps skipped or claimed without proof in the transcript.
 - Choices that look risky in hindsight (premature, scope-creeping, papering over a symptom).
 - Gaps the user would otherwise miss on a casual skim.
 
-Every reply for a run that produced a trail ends with an "Attention" section. Lead with `reviewed by <profile/model>` using only the identity actually reported, or `independent review unavailable`. Then list flags pointing to specific rows or moments, including missing transcript coverage or model diversity. "No flags" is valid only for the evidence actually inspected; it does not erase a missing review or an unchecked claim.
+Every reply for a run that produced a trail ends with an "Attention" section. Lead with the reviewer's model on its own line (`reviewed by <model>`), then list each flag pointing to specific rows or moments. "No flags" is a valid value. The model name is not.
 
 ## Reviewing the trail
 
