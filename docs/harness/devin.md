@@ -84,12 +84,40 @@ from live worker launch, effective model selection, and result collection.
 
 ## History and session state
 
-Use the current conversation, the native session/history tools available to
-the host, or a transcript the user has supplied for this workspace. Local
-`devin --export <path>` writes a conversation after each turn; it is an optional
-way to collect a record, not an automatic index of all past sessions. Do not
-assume an export contains every child's tool trace. If an evaluation needs a
-missing trace, report that evidence as unavailable. Memory and a parent's
+Keep three kinds of record separate.
+
+- Raw execution records are the current conversation, native session/history
+  tools, or a transcript the user has supplied for this workspace. In Cloud,
+  read child sessions through the native history tools when they are accessible.
+  In Local, pick the source by what the skill needs:
+  - A run that will be audited (eval, show-me-your-work, unattended work):
+    launch it with `devin --export <path>`. The CLI writes the conversation to
+    that path in ATIF after each turn. A session started without the flag
+    leaves no export.
+  - One earlier session (session-pickup): find its id with
+    `devin list --format json`, then `devin --resume <id> --export <path>`.
+    The export holds the whole conversation, earlier turns included. Resuming
+    adds one turn to that session.
+  - Many earlier sessions (recall and automate-me only): no documented bulk
+    export exists. These two skills may open `sessions.db` in the CLI data
+    directory read-only (`~/.local/share/devin/cli/` on macOS and Linux,
+    honoring `XDG_DATA_HOME`; `%APPDATA%\devin\cli\` on Windows) and read only
+    sessions whose working directory is the active workspace. Its schema is
+    internal and version-dependent. If it cannot be read as expected, report
+    the history as unavailable.
+
+  Always pass `--export` an explicit path. Do not depend on a default export
+  location, read another data directory, or scan other projects.
+- Review evidence is the artifact a reviewer can rerun or inspect: command
+  output, screenshots, files, commits, PRs, attachments, and `decisions.tsv`.
+- Agent Memory is a durable index of lessons, preferences, reusable commands,
+  and links to source sessions. The host owns it. pstack does not create,
+  store, or sync memory, and needs no memory directory in the repository. Use
+  memory to find evidence. Never treat it as evidence that an operation ran.
+
+Do not assume an export contains every child's tool trace. A tool call without
+its outcome does not confirm the operation. If a child execution record is
+missing or inaccessible, mark that operation `UNVERIFIED`. Memory and a parent's
 summary cannot prove which tools a child ran.
 
 Invoked skills remain in the session context. Invoke poteto-mode at the start
@@ -136,10 +164,12 @@ still meet its own checks. Do not mark a required skipped step as complete.
 ## Official references
 
 The installed version and host policy determine what is available. These
-references were checked on 2026-12-04; a static source review is not a live
+references were checked on 2026-12-05; a static source review is not a live
 Devin execution test.
 
 - [CLI commands and transcript export](https://docs.devin.ai/cli/reference/commands)
+- [Devin Memory and Dreaming](https://docs.devin.ai/product-guides/memory)
+- [Agent Memory Repo](https://cognition.com/agent-memory-repo)
 - [Subagent profiles, model selection and cancellation](https://docs.devin.ai/cli/subagents)
 - [Available models](https://docs.devin.ai/cli/models)
 - [Plugin surfaces and rules](https://docs.devin.ai/cli/extensibility/plugins/overview)
