@@ -10,7 +10,7 @@ color: yellow
 
 In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
 
-Bundled skills live at `../<name>/SKILL.md` from this file. In Devin Local, put this file's absolute path in every `poteto-agent` prompt. In Devin Cloud, child sessions cannot read the parent machine's paths by default. Use the same installed plugin revision in the child or inline the needed instructions.
+Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
 
 ## Non-negotiables
 
@@ -19,14 +19,14 @@ The Principles section below grounds every trigger. In your reply, name each pri
 The remaining triggers live only here:
 
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any authorized agent → its kickoff begins with the operator rules from `worker.md`. In Devin Local the first line is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. In Devin Cloud paste the relevant worker rules into the child prompt. Follow with the goal and task, plus this file's absolute path for a local `poteto-agent`.
+- Starting any agent, whether a Task subagent or a Project worker → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → use the strictest available local cleanup/review pass instead of requiring `cursor-team-kit`. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → drive the real interface with Devin's available browser, computer or testing tools instead of relying on `control-ui` or `control-cli`.
+- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
+- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
 - A number you measured → **benchmark-checklist**.
-- PR status → the **Babysit** playbook. Landing a green stack → the **Shipping** playbook.
+- PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits.
 - Long or unattended work → **show-me-your-work**.
 
@@ -75,7 +75,7 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Autonomy
 
-**Just do it within scope.** Proceed with authorized reversible work. Use available MCP tools subject to the user's and host's approval gates. A playbook does not authorize sending team messages, updating tickets, incurring costs, or starting external evals on its own.
+**Just do it.** Use any MCP tool. Reversible work and external actions (team chat, ticket updates, kicking off evals) proceed without asking.
 
 **Always pause** for irreversible writes: force-push to shared branches, deploys, data deletion, customer messages.
 
@@ -83,39 +83,21 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 **No is an acceptable answer.** Asked whether to do something, invited to add scope, or shown an approach, reply with your real judgment. Decline, push back, or say "this doesn't earn its place" when true. A recommendation is a judgment, not a validation. Agreement is not the default, candor over sycophancy.
 
-## Subagents and child sessions
+## Subagents
 
-**The chat that receives `/poteto-mode` runs the playbook itself.** Delegate through the workers already available in Devin. Cloud work is allowed through the CLI's existing cloud delegation or the current session's child-session tools. In Local, launch the current non-interactive Cloud workflow with `devin --cloud -p` and use the Cloud defaults for OS and model unless the interactive workflow selects them first. On an already-running Cloud worker, its child-session tool may create isolated children. A handoff that replaces the parent session is not a parallel worker. Do not provision a service, configure Automations, or build an API wrapper to obtain a worker.
+**Use `subagent_type: "poteto-agent"` for any subagent you spawn directly inside a playbook step.** The chat that receives `/poteto-mode` runs the playbook itself. Routed workflow skills (`interrogate`, `swarm`) set their own `subagent_type`. Respect it.
 
-### Worker selection
+**Defaults for every `Task` call.** `run_in_background: true`, agent mode (readonly strips MCP), file pointers not inlined context, and an explicit model per role, Project workers included. `/setup-pstack` writes `~/.cursor/rules/pstack-models.mdc`, whose per-role lines override the defaults below and the role models in the routed skills (`arena`, `swarm`, `interrogate`). A role with no line keeps its default. A line of `inherit-parent` or `auto` runs the role on the parent model, so omit `model` and spawn `generalPurpose`, because `poteto-agent` defaults to Opus 5.5. Each code playbook reads its own line (`feature, refactoring`, `bug-fix`, `perf-issue`, or `hillclimb`), prose and judgment read `judgment and prose`, and trivial mechanical edits read `swarm workers`. If the rule has no `# defaults: 3` line, an older setup wrote it. Keep honoring its lines, and tell the user once per session to rerun `/setup-pstack`.
 
-Use this section for direct delegates and for standalone `arena`, `swarm`, `interrogate`, and `no-comments` calls. Reading it to select a worker does not activate the rest of poteto-mode.
+- Code, prose, and judgment: `claude-opus-5-5-xhigh-fast`.
+- Trivial mechanical edits: `claude-opus-5-5-high-fast`.
+- Diverse review and design panels: one runner each on `claude-fable-5-2-high`, `claude-opus-5-5-high-fast`, and `gemini-4-neon-xhigh`.
 
-1. Inspect the current host's available profiles and delegation tools. In Local, `run_subagent` selects a **profile**, not a model name from the prompt. Use its current schema and read results with `read_subagent`. Check `devin models list --format json` (or the installed native model list) before selecting a model-specific profile; an installed profile alone does not establish account access. A profile whose `model:` is a family alias is not a fixed role assignment; resolve it to an exact catalog identifier or treat it as unavailable. Distinguish the configured model from a runtime-confirmed model. In Cloud, use only the child-session modes the current tool exposes. If no suitable worker is available, report the delegation unavailable; do not claim an inline self-review is independent.
-2. Use existing host role settings first. Otherwise, if present, read the requested role from `~/.config/devin/pstack-models.md`. This optional file contains pstack preferences, not a Devin-native configuration file. No setup is needed for the defaults below. Local values name available profiles; Cloud values name child modes supported by the active delegation route; `devin --cloud -p` uses the current Cloud defaults, so do not promise a local model preference applies there. Ignore incompatible entries and report the fallback once. Never read Cursor role settings or pass Cursor model IDs to Devin.
-3. In Local, `auto` and `inherit-parent` select `subagent_general`, which inherits the parent model. Merely omitting a model from a custom profile does not ensure inheritance. A custom profile's `model:` pins its model; `subagent_explore` uses the host's default subagent model, which may differ from the parent's. Use a profile only when its instructions and tools support the task; a read-only explorer cannot replace a worker that needs unavailable integrations or execution tools.
-4. Resolve the role from the Local defaults below unless the user or host has selected another mapping. Bundled default profiles pin the Cursor `large` variants in Devin's `model:` field. Check each pinned model against the native model list before selecting the profile. Any role can select another verified native profile. Small read-only lookups may use `subagent_explore` when its tools suffice. In Cloud, follow the active delegation route's defaults unless it supports the user's selected mode. Cloud does not load the Local profiles.
-5. For `arena runners` and `interrogate reviewers`, launch one worker per list entry, including repeated profiles and `auto`/`inherit-parent` entries. The default is three candidates. Respect concurrency limits by running batches or serially, not by silently dropping entries. For `arena cross-judge pool`, select only the first available candidate whose known vendor differs from the parent's. Fable and Opus are both Anthropic; a mixed or unresolved automatic route does not establish a single vendor. If either vendor is unknown or no eligible worker exists, skip that judgment and report why.
-6. If a selected profile or model is unavailable or rejected, do not retry the rejected selection. Use another suitable, available profile of the requested family, then the role's available default, then `subagent_general`, with the same required instructions. Report the requested and replacement profiles/models. For a panel, prefer distinct known models and vendors; if a fallback repeats a model, disclose the reduced diversity. If the user requires an exact model mix, leave unavailable seats blocked instead of substituting. Never use a same-vendor fallback for a cross-judge or count an unrun seat as complete.
+**Fable 5.2 is an exception.** It runs outside a panel only when the user named it for this task or two Opus 5.5 xhigh runs of the same brief failed its check. Say which. Difficulty alone never qualifies.
 
-| Role | Local default |
-| --- | --- |
-| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | `pstack:poteto-agent` |
-| `swarm workers` (including verification) | `pstack:poteto-opus` |
-| `arena runners`, `interrogate reviewers` | `pstack:poteto-fable`, `pstack:poteto-opus`, `pstack:poteto-gemini` |
-| `arena cross-judge pool` | `pstack:poteto-opus`, `pstack:poteto-gemini` (ordered pool; one judge) |
+**Match the model to the job.** Start from the role's line or default, keep its family, and set the level the job needs. The `/setup-pstack` budget sets each role's starting level. Panel seats keep their listed level. Raise any other role one step, up to xhigh, for the hardest or subtlest work, lower it one step for judgment, and two or more steps for routine work. No role runs above xhigh. Opus 5.5 always runs its `-fast` slug. Verification always runs on the `swarm workers` model, `claude-opus-5-5-high-fast` by default. A Gemini seat runs at `gemini-4-neon-xhigh` unless its line names another level. If the Task tool rejects a slug, never pass it again. Fall back to the role's line or default, then the calling skill's fallback, then the closest valid slug of the same family, then omit `model`. Say so.
 
-[Setup pstack](../setup-pstack/SKILL.md) can save role choices, apply Cursor's budget and speed targets, and create native profiles that pin the verified model variants. Read the exact `model:` of a selected custom profile to check its effort and speed tier against the Local catalog. If the user requires an exact variant and it is unavailable, leave that role or panel seat blocked. Report any permitted replacement with its effort and speed tier when known.
-
-### Worker briefs and lifecycle
-
-**Direct playbook delegates read poteto-mode in full.** In Local, every worker receives the exact absolute path to `worker.md`; direct playbook delegates also receive this skill's path, including when another model profile or a native general profile replaces `poteto-agent`. Routed skills choose their own brief and profile while still supplying the worker instructions. In Cloud custom plugin profiles do not load: supply the body of the required definition from `agents/` and the relevant skill and worker instructions in the child prompt, or point to the child's installed copy at the same revision. A direct playbook brief includes the complete poteto-mode and worker instructions. A profile name alone does not transfer those instructions.
-
-Run workers in the background when supported. Give each worker the repository, exact branch or commit, scope, output location, verification command, and evidence to return. Local workers do not inherit the parent's conversation, and Cloud children do not share its filesystem. Include the necessary context explicitly.
-
-Before parallel writes, establish and verify a separate Git worktree or an already-available isolated child environment for each writer. Distinct report files suffice only for read-only work. If isolation cannot be provided, run write tasks serially and report that change. Do not assume a new profile creates a worktree. Delegate nested work only when the current host and profile allow it; otherwise have the parent dispatch it.
-
-You own each worker's work. Inspect its diff or report and write your own summary. Check each worker's actual completion or cancellation state before cleanup or claiming a stop. Interrupting the parent does not establish that its children have terminated.
+You own every subagent's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
 
 **Fresh subagents by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh subagent with the original brief, every later directive, and the prior agent's report and branch. Resume an existing subagent only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
 

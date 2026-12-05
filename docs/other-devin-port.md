@@ -1,47 +1,51 @@
 # Devin distribution
 
-`cursor` contains exactly the Git tree at `cursor/plugins:<revision>:pstack`
-(the `pstack` directory of the recorded upstream commit). Each mirror commit
-stores its source in an `Upstream-Commit` trailer. `main` is the default and
-installable branch; install this repository, not `cursor/plugins` or a zip.
-The Devin manifest uses the `pstack` namespace, so skills are invoked as
-`/pstack:<skill>`. The repository source remains `ktctakigawa/pstack-devin`.
+`main` is the installable Devin distribution. Its skills are invoked as `/pstack:<skill>`, and the install source is `ktctakigawa/pstack-devin`.
 
-Enable GitHub Actions and allow this workflow to push fast-forward updates to
-`cursor`. The sync is scheduled for the start of every hour. To test without waiting,
-select **Mirror official Cursor pstack** in Actions, choose **Run workflow**
-on `main`, and inspect the `sync` job. A manual run performs a real sync:
-if the upstream tree is unchanged, `cursor` stays at the same commit.
-Private repository runs count toward the account's Actions allowance.
-Do not edit `cursor`. To update the distributed port, review
-and merge a pull request from `cursor` into `main`, keeping this adapter and resolving conflicts
-explicitly. The sync job does not install or publish upstream changes to users.
+## Branches
 
-For a release, verify the source trailer against the official subtree, inspect
-`git diff cursor..main`, check that no skill or helper changed unintentionally,
-and test a namespaced skill and delegation on the target Devin surface.
-Cursor transcripts, model routing, automation and worker isolation are not
-portable merely because the skill documents match.
+`cursor` contains exactly the Git tree at `cursor/plugins:<revision>:pstack`. Each mirror commit records its source in an `Upstream-Commit` trailer. The **Mirror official Cursor pstack** workflow advances it every hour and can be run by hand from Actions. Do not edit `cursor`.
 
-## Portability policy
+`main` holds two kinds of file.
 
-Keep Local and Cloud support where the ordinary Devin session exposes the
-needed native tools. Do not add a service, scheduler, Terraform deployment or
-API registration flow to obtain parity with an upstream feature. Document an
-unsupported capability at its entry point and in the
-[Devin execution guide](harness/devin.md). The mirror workflow above is
-repository maintenance, not a task scheduler installed for plugin users.
+| Kind | Paths | Rule |
+| --- | --- | --- |
+| Generated | `skills/`, `agents/`, `docs/guide/`, `.devin-plugin/plugin.json`, `UPSTREAM` | Never edit by hand. Regenerate. |
+| Written for Devin | `docs/harness/devin.md`, `README.md`, `docs/other-*.md`, `scripts/`, `.github/` | Edit in a pull request to `main`. |
 
-Review every top-level skill for required host tools, model identifiers,
-history locations, persistent writes and automation assumptions. Preserve
-portable task instructions and helper scripts. Change runtime-dependent
-instructions where a standalone invocation would otherwise use Cursor's tools
-or paths; a shared adapter must also be reachable from that entry point.
+## The generator
 
-Record source checks separately from live validation. On a host with Devin,
-verify plugin loading, a standalone skill, a delegated task, an available
-model/profile mapping, authorized transcript access and child-stop behavior.
-For scheduling, verify an actual native trigger if offered, or the explicit
-unsupported result. A missing Devin executable, model, driver or trace is a
-validation gap, not a passing test. There is no requirement to set up external
-automations to run these checks.
+`node scripts/generate-devin-tree.mjs` reads the mirror commit and writes the generated paths. It makes four changes to upstream's files:
+
+- It adds one line under the title of each skill that uses a Cursor name. The line sends Devin to the [Devin adapter](harness/devin.md).
+- It removes the `model:` line from each file in `agents/`, so the plugin pins no model.
+- It points a link to a file that this tree leaves out at that file on GitHub.
+- It writes the Devin manifest with upstream's version and `platforms: ["local"]`.
+
+`UPSTREAM` records the mirror commit the tree was generated from. The generator fails when a skill uses a Cursor name that the adapter has no row for, so a new upstream term needs an adapter row before the tree can be regenerated.
+
+`node scripts/generate-devin-tree.mjs --check` regenerates from the commit in `UPSTREAM` and fails when the files on disk differ. The **Check generated tree** workflow runs it on every pull request.
+
+## Taking an upstream release
+
+1. Create a branch off `main`.
+2. Run `node scripts/generate-devin-tree.mjs`.
+3. If it reports a Cursor name without an adapter row, add the row to `docs/harness/devin.md` and run it again.
+4. Read the diff of `skills/` for a new assumption about the host that the adapter does not cover.
+5. Open a pull request.
+
+## Changing how Devin behaves
+
+Change the adapter, not a skill. A fix that belongs in the skill text for every harness goes to [upstream pstack](https://github.com/cursor/plugins/tree/main/pstack).
+
+## Known limits
+
+Devin registers each file in `agents/` as a profile, so `pstack:poteto-agent` and `pstack:comment-sicko` appear in the profile list. The adapter sends both roles to `subagent_general`, which runs on the parent's model. A session that picks the `pstack:` profile runs on Devin's default subagent model and reads that file without the adapter.
+
+Devin ignores the `disable-model-invocation` and `paths` keys in a skill's frontmatter, so it can load a skill that Cursor loads only on the user's command.
+
+## Verification
+
+Keep source checks and live checks apart. The generator's check proves that the tree matches upstream plus the four changes. It does not prove that Devin follows the adapter. For a release, install the plugin in Devin Local and run one skill that delegates, one that reads history, and one that meets a Cursor-only step. Record which of these ran. A missing model, tool or trace is a gap, not a pass.
+
+Devin Cloud is untested. Before adding `cloud` to the manifest's `platforms`, run those same checks in a Cloud session and add the Cloud mappings to the adapter.

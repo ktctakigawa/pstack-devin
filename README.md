@@ -2,10 +2,7 @@
 
 An unofficial Devin port of [Lauren Tan's pstack for Cursor](https://github.com/cursor/plugins/tree/main/pstack), maintained by [ktctakigawa](https://github.com/ktctakigawa). This is not an official Cursor or Cognition distribution.
 
-pstack provides reusable workflows for understanding code, comparing designs,
-implementing changes and verifying the result. This port uses the native
-features available in your Devin session. It does not require a separate
-automation service or infrastructure setup.
+pstack provides reusable workflows for understanding code, comparing designs, implementing changes and verifying the result.
 
 ## Install and start
 
@@ -25,69 +22,36 @@ To use the workflow for a task:
 /pstack:poteto-mode fix the duplicate export rows. reproduce the bug, then fix and verify.
 ```
 
-Installing the plugin does not activate poteto-mode. Basic use does not require
-`/pstack:setup-pstack`; run it to inspect or change the models assigned to roles,
-including creating a native profile for another available model. Invoked skills
-remain in the conversation,
-so start a new session when you want to work without poteto-mode.
+Installing the plugin does not activate poteto-mode. An invoked skill stays in the conversation, so start a new session to work without it.
 
-## What this port uses
+## How the port works
 
-| Workflow | Native route | Boundary |
-| --- | --- | --- |
-| Skills, rules and task steps | Devin's plugin and session tools | Available on Local and Cloud, subject to host support. |
-| Parallel tasks and reviews | Existing subagent profiles and background execution | Each writer needs an isolated output. Confirm completion or cancellation for each worker. |
-| Model selection | Cursor's `large` model defaults in Local; optional per-role choices | Local model access depends on the account. Different prompts on one model do not provide a different-vendor review. |
-| Cloud work | The CLI's supported Cloud workflow, or an already-available child-session tool on an already-running Cloud session | Cloud workers receive their own instructions and checkout details. A running Cloud worker can use its native child-session capability. For the CLI's non-interactive workflow, see the Devin execution guide; local custom profiles and model preferences do not carry over. |
-| Recall and evaluation | Current conversation, native history tools, or a Devin export written with `--export <path>`; recall and automate-me can also read this workspace's sessions from the local `sessions.db`. pstack does not manage memory; Agent Memory is an index | Missing history or child tool traces remain missing evidence. Memory never proves tool use. |
-| Continued work | Native goal continuation, where supported | A goal is not a timed wake-up and does not promise unlimited execution. |
-| Timed or recurring work | A native scheduler only when the installed host actually exposes one | Otherwise unsupported; the plugin does not create a replacement scheduler. |
-| PR follow-up | Existing forge access and comments; the bundled watcher when already ready to run | No required watcher installation or activation of a new bot review service. |
+The skills, the agents and the guide are generated from Cursor's pstack and keep its text. Each skill that uses a Cursor name starts with one added line that sends Devin to the [Devin adapter](docs/harness/devin.md). The adapter maps every Cursor name to Devin: tools, subagent fields, models, paths, history and Cursor-only features. Upstream uses the same method for Claude Code.
 
-The [Devin execution guide](docs/harness/devin.md) explains the tool mappings,
-model choices and limitations. Standalone skills follow the same rules as
-poteto-mode.
+So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads those through the adapter.
 
-With the bundled Local defaults, implementation, judgment, and prose use
-Claude Opus 5.5 XHigh Fast. Swarm workers and verification use Opus 5.5 High
-Fast. Comparison and review panels use Fable 5.2 High, Opus 5.5 High Fast,
-and Gemini 4 Neon XHigh. These are Cursor's `large` defaults, subject to
-account availability. Optional profiles also pin GPT-6.2 Sol XHigh Thinking
-Fast, GPT-6.2 Astra XHigh Thinking Fast, SWE-2.1 Ultrafast XHigh,
-and SWE-2 Max, so a parent running SWE or Opus can delegate to those exact
-models. Use `/pstack:setup-pstack` to choose another budget or override
-individual roles. Each worker has its own model usage. Fast variants can have
-different rates.
+## What differs from Cursor
 
-Cloud Automations, the upstream Benny Slack automation pack and Cursor webhook
-dashboards are outside this port. Bugbot and Devin Review setup is also outside
-its scope; existing authorized review comments can still be handled. Installing
-pstack does not provision Terraform, API registrations, cron jobs, daemons or
-other supporting services.
+| Topic | In Devin |
+| --- | --- |
+| Surface | Devin Local, which is the CLI and Devin Desktop. Devin Cloud sessions are untested, so the plugin loads in Local only. |
+| Models | Every role runs on the parent session's model. Nothing in the plugin pins a model. `/pstack:setup-pstack` can pin a model per role. |
+| Model diversity | A review panel on one model has no model diversity, and the skills say so in their report. A cross-vendor judge needs a role you pinned to another vendor's model. |
+| Parallel writers | Devin does not isolate a subagent's checkout. Each writer gets its own Git worktree. |
+| History | `devin --export <path>` records a run. Devin has no transcript folder. |
+| Continued runs | You start a long run with `/goal`. Devin has no timer, so interval checks are skipped. |
+| Cursor-only features | Cursor Automations, the Benny automation pack, webhook dashboards and `cursor-team-kit` are skipped with a one-line note. |
+
+The plugin does not set up a service, a scheduler or an API integration.
 
 ## Learn the workflows
 
-Use the [guide](docs/guide/README.md) or ask
-`/pstack:poteto-help` for a task-specific prompt. The
-[skill catalog](skills/poteto-help/SKILL.md) covers the bundled workflows and
-principles. The [original upstream README](https://github.com/cursor/plugins/blob/main/pstack/README.md)
-documents the Cursor distribution; its installation and host-specific features
-do not apply to this port.
+Use the [guide](docs/guide/README.md) or ask `/pstack:poteto-help` for a task-specific prompt. The guide is upstream's text, so its commands appear without the `pstack:` prefix. The [original upstream README](https://github.com/cursor/plugins/blob/main/pstack/README.md) documents the Cursor distribution.
 
-Source inspection is not proof of runtime support. Not all workflows have been
-exercised on Devin Local and Cloud; a missing model, tool, trace or verifier must
-be reported rather than counted as a successful step.
+Not every workflow has been run on Devin. A skill reports a missing model, tool, trace or verifier, and does not count that step as done.
 
 ## Upstream and maintenance
 
-The default branch, `main`, is the Devin distribution. The `cursor` branch
-mirrors the official `pstack/` directory. The hourly sync updates **only the
-mirror**; it does not update installed plugins or schedule user tasks.
-[Compare the current branch tips](https://github.com/ktctakigawa/pstack-devin/compare/cursor..main)
-to inspect the port. The open comparison PR is not intended to be merged into
-`cursor`; changes to this port target `main`.
+`main` is the Devin distribution. The `cursor` branch mirrors the official `pstack/` directory, and an hourly job updates only that mirror. To take an upstream release, run `node scripts/generate-devin-tree.mjs` on a branch off `main` and open a pull request. Do not edit `skills/`, `agents/` or `docs/guide/` by hand. A check fails when they differ from the generator's output.
 
-[Maintenance and verification](docs/other-devin-port.md) ·
-[Contributing](docs/other-contributing.md) ·
-[Reporting security issues](docs/other-security.md) ·
-[MIT license and upstream copyright](LICENSE)
+[Maintenance and verification](docs/other-devin-port.md) · [Contributing](docs/other-contributing.md) · [Reporting security issues](docs/other-security.md) · [MIT license and upstream copyright](LICENSE)

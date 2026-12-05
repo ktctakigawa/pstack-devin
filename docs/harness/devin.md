@@ -1,177 +1,96 @@
-# Running pstack on Devin
+# pstack in Devin
 
-Install the plugin, start a session, and invoke `/pstack:<name>`.
-Use the native tools the current Devin surface actually exposes. There is no
-required automation service, infrastructure deployment or model setup step.
-The [execution rules](../../rules/pstack-devin.md) apply to individual skills,
-playbooks and delegated work, even without invoking poteto-mode first.
+pstack skills use Cursor names. In Devin, read this file once per session, then map each Cursor name in a skill with the tables below. `<pstack>` means the folder that holds `skills/` and `docs/`. If a Cursor field has no row, drop it and say so. Never pass a field or value the tool schema rejects. The user's instructions and the session's permissions, model policy and approval gates come before any step in a skill.
 
-## Tools and delegation
+This port covers Devin Local, which is the CLI and Devin Desktop. Devin Cloud sessions are untested, so the plugin manifest loads in Local only.
 
-| Upstream instruction | Devin route | Limit |
-| --- | --- | --- |
-| Questions, todo lists, file searches | The session's native question, task-list and search tools | Follow the host's permissions and available tool set. |
-| `Task` and background workers | Local `run_subagent` with an available profile; native result reading | A prompt cannot select a different model by itself. Background workers can use only already-approved tools. |
-| Cloud workers | `devin --cloud -p` from a Local worker using the current Cloud setup, or the already-available child-session tool on an already-running Cloud session | Do not create an API integration or Cloud Automation to obtain a missing tool. Non-interactive Cloud starts use the Cloud defaults for OS and model; a selected profile or model cannot be assumed to carry over. |
-| Per-role models | Bundled model profiles, [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection), and optional `/pstack:setup-pstack` | Local profiles choose models with `model:`. Model access depends on the account. In Cloud, interactive `/model` can select a supported model; `devin --cloud -p` cannot be counted on to apply a local `--model` selection or profile. |
-| Separate writable outputs | Native isolation when offered, or separate Git worktrees for the task | Assign and verify each worker's location before concurrent writes. Separate conversations do not imply separate checkouts. |
-| Cancel or pause | Native cancellation when available, followed by each worker's terminal status | Stopping a parent turn or its wait does not prove the child stopped. Otherwise report which stops are unconfirmed. |
-| UI/CLI proof and cleanup | Available native interface tools, project drivers and cleanup checks | Missing required live proof remains an incomplete gate. Do not require cursor-team-kit. |
+## Tools
 
-Local workers receive exact skill and worker file paths. Cloud children receive
-the relevant instructions or their own installed copy at the same revision,
-plus the repository, base revision, writable scope and expected evidence.
-Plugin `agents/` profiles load in Local only; supply the requested profile's
-instructions to a Cloud child, including Comment Sicko for `/no-comments`.
-Do not assume shared files or nested spawning.
+| Cursor | Devin |
+| --- | --- |
+| `Task` | `run_subagent`. It takes a profile, never a model name. Read the result with `read_subagent`. |
+| `AskQuestion` | `ask_user_question`. A subagent and a `-p` run do not have it, so a subagent reports the question to its parent and a `-p` run asks in plain text. |
+| Open a todolist, or copy steps into the todolist tool | `todo_write`. |
+| Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` and follow it. When you tell the user to type it, write `/pstack:<name>`. |
+| `Grep`, `Glob` | The session's search tools, or `rg` in the shell when the session has none. |
 
-## Models without required setup
+## Subagent fields
 
-The bundled Local defaults follow Cursor's `large` role mapping. Check account access with
-`devin models list --format json` or the installed native model list before
-selecting one; installation alone does not establish model access.
+| Cursor | Devin |
+| --- | --- |
+| `subagent_type: generalPurpose` | Profile `subagent_general`. It runs on the parent's model. |
+| `poteto-agent`, `comment-sicko` | Profile `subagent_general`, unless the role has a line in the model file. See Models. Open the brief with `Read <pstack>/agents/<name>.md and follow it as your operating instructions.` and give the absolute path. |
+| The `model:` line in `poteto-agent`'s file | This tree removes it. Nothing in the plugin pins a model. |
+| `readonly: true` | Profile `subagent_explore`. When the work needs a tool that profile lacks, use `subagent_general`, say "do not edit files" in the brief, and check `git status` afterward. |
+| `readonly: false` | Profile `subagent_general`. |
+| `environment: "cloud"` | A Local background subagent in its own Git worktree. Devin does not isolate a subagent's checkout, so create the worktree first and name its path and base commit in the brief. When you cannot create one, run the writers one after another and say so. |
+| `environment: "local"` | Omit. |
+| `cloud_base_branch: <b>` | Create the worktree from `<b>`. |
+| `run_in_background: true` | `is_background: true`. A background subagent uses only the tools already approved in this session. Any other tool is denied without a prompt. |
+| `resume` | `resume` with the agent id. A resumed subagent runs in the foreground. |
+| `file_attachments` | List the paths in the brief. |
+| Stopping a subagent | No tool stops a running subagent. The user cancels it in the subagent panel. Interrupting the parent parks its subagents and does not end them. Report each subagent whose stop you could not confirm. |
+| A subagent that spawns subagents | A subagent has no `run_subagent`. The parent dispatches the nested work. |
 
-| Profile | Configured model | Default use |
-| --- | --- | --- |
-| `pstack:poteto-agent` | `claude-opus-5-5-xhigh-fast` | Implementation, judgment, and prose |
-| `pstack:poteto-opus` | `claude-opus-5-5-high-fast` | Swarm, verification, comparison and review panels, cross-judge pool |
-| `pstack:poteto-fable` | `claude-fable-5-2-high` | Comparison and review panels |
-| `pstack:poteto-gemini` | `gemini-4-neon-xhigh` | Comparison and review panels, cross-judge pool |
-| `pstack:poteto-sol` | `gpt-6-2-sol-xhigh-priority` | Optional alternative implementation or panel worker |
-| `pstack:poteto-astra` | `gpt-6-2-astra-xhigh-priority` | Optional alternative implementation or panel worker |
-| `pstack:poteto-swe-lightning` | `swe-2-1-xhigh-lightning` | Optional high-cost ultrafast implementation or panel worker |
-| `pstack:poteto-swe-2-max` | `swe-2-max` | Optional alternative implementation or panel worker |
+## Models
 
-The Sol, Astra, and SWE profiles are not assigned to any role by default. They
-make those exact models selectable independently of the parent model. Sol and
-Astra can provide a different-vendor panel or cross-judge when the parent is
-not OpenAI. Any role can select another verified profile. Persistent pstack role assignments use exact model identifiers, not family aliases that drift to later versions. Distinguish a configured identifier from a runtime-confirmed model. The CLI's subagent panel does not currently display the effective model. Resolve a missing or rejected selection through Worker selection and report the fallback.
-`auto` and `inherit-parent` select the native parent-inheriting profile in
-Local; omitting a custom profile's `model:` does not guarantee inheritance.
+Every role runs on the parent's model by default. A skill's model slug is a Cursor default, so it never selects a model here.
 
-For `/arena`, `/interrogate` and evaluation, the default Local panel has one
-Fable, one Opus, and one Gemini worker, subject to model availability and the
-user's usage limits. A configured panel runs one worker per entry, even when
-entries repeat; concurrency limits control batching. The cross-judge pool is
-ordered Opus, Gemini and selects only one available worker from a known
-vendor different from the parent's. A same-model panel can provide independent
-attempts, but cannot count as a different-vendor check. If a required model mix
-or judge is unavailable, report the gap rather than treating it as a pass.
+| Cursor | Devin |
+| --- | --- |
+| A model slug, such as `claude-opus-5-5-xhigh-fast`, or any `claude-`, `gpt-`, `grok-`, or `gemini-` slug | Ignore the slug. Use the role's line in the model file, and `subagent_general` when it has none. |
+| `auto` or `inherit-parent` | `subagent_general`. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.config/devin/pstack-models.md`. Devin does not load it, so read it when a skill resolves a role. Each value is a Devin profile name, `inherit-parent`, or `auto`. If the file or the role's line is missing, use `subagent_general`. |
+| Raising or lowering a role's reasoning level for the job | Drop it. A profile fixes its model. |
+| "If the Task tool rejects a slug" | Devin does not reject a model it does not know. The subagent runs on another model and reports nothing. So `/pstack:setup-pstack` checks each model against the catalog before it writes a profile. Name a subagent's model in a report only when its profile pins a model that the catalog lists. |
+| A panel, such as `arena runners` or `interrogate reviewers` | One subagent per list entry. With no model file, every seat runs on the parent's model. Say in the report that the panel had no model diversity. |
+| A judge or second opinion on another vendor's model | Use a profile from the model file whose pinned model comes from another vendor than the parent's. With none, write `Skipped in Devin: cross-vendor judge. No profile pins another vendor's model.` and do not count the judgment as done. |
 
-`/pstack:setup-pstack` can assign these profiles to other roles and create a
-native Local profile with a verified `model:` for another selected model. The
-same role mapping applies to standalone skills and poteto-mode. Custom profiles
-use Devin's standard agent directories; no external router or service is needed.
+## setup-pstack
 
-### Reasoning budgets and Cloud availability
+`/pstack:setup-pstack` is optional. Follow its steps with these changes:
 
-Fable and Opus share a vendor for cross-judge selection. Every worker consumes
-its own model usage; choosing a different mix can change credit or quota use.
+- Detect. Run `devin models list --format json`. The valid models are its `model_uid` values.
+- Defaults. Every role defaults to `inherit-parent`. A Cursor default slug is a choice only when the catalog lists the same `model_uid`.
+- Budget. The budget step applies only to a role with a pinned model. Pick the `model_uid` of the same family at the target effort from the catalog. Never build an identifier by hand.
+- Validate. The catalog is the only check, because Devin runs an unknown model identifier on another model without an error.
+- Write. For each pinned model, write `~/.config/devin/agents/pstack-<model_uid>.md` with `name: pstack-<model_uid>`, `model: <model_uid>`, a one-line `description`, and the body `Read the files your brief names, then do the task.` Then write `~/.config/devin/pstack-models.md` with no frontmatter, the comment lines, the `# defaults: 3` line, the `# budget` line, and one line per role. A role's value is a profile name, `inherit-parent`, or `auto`. Overwrite the whole file. Never write inside `<pstack>`.
+- Confirm. A new profile is available in the next session.
 
-[Setup pstack](../../skills/setup-pstack/SKILL.md) offers the Cursor role
-mapping with `large`, `medium`, and `small` budgets in Local. For example, on
-`large`, Opus implementation uses XHigh Fast, the Opus panel seat uses High
-Fast, and the Gemini 4 Neon seat uses XHigh standard. `medium` and `small` lower
-each seat by one and two effort levels respectively.
+## Paths
 
-Setup selects the exact identifier from Devin's model catalog and pins it in a
-native profile's `model:`. For example, `claude-opus-5-5-xhigh-fast` pins both
-XHigh and Fast. Other families can use different identifiers for their speed
-tiers. Availability varies by account, and setup asks before saving a
-substitution. The Local profiles apply to CLI/Desktop; Cloud child sessions
-only expose their own supported modes. Catalog and profile checks are separate
-from live worker launch, effective model selection, and result collection.
+| Cursor | Devin |
+| --- | --- |
+| `.cursor/skills/`, `~/.cursor/skills/` | `.devin/skills/`, `~/.config/devin/skills/` |
+| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `<pstack>`, `.devin-plugin/plugin.json`. Devin manages the installed copy, so never write in it. |
+| `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md` at the project root, or `.devin/rules/*.md`. The model file is the exception. See Models. |
+| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. Read the local copy and never fetch it. Give the user the URL when they need a link. |
+| Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | Devin has no transcript folder. See History. |
 
-## History and session state
+## History
 
-Keep three kinds of record separate.
+Pick the source by what the skill needs. Read only this workspace's sessions.
 
-- Raw execution records are the current conversation, native session/history
-  tools, or a transcript the user has supplied for this workspace. In Cloud,
-  read child sessions through the native history tools when they are accessible.
-  In Local, pick the source by what the skill needs:
-  - A run that will be audited (eval, show-me-your-work, unattended work):
-    launch it with `devin --export <path>`. The CLI writes the conversation to
-    that path in ATIF after each turn. A session started without the flag
-    leaves no export.
-  - One earlier session (session-pickup): find its id with
-    `devin list --format json`, then `devin --resume <id> --export <path>`.
-    The export holds the whole conversation, earlier turns included. Resuming
-    adds one turn to that session.
-  - Many earlier sessions (recall and automate-me only): no documented bulk
-    export exists. These two skills may open `sessions.db` in the CLI data
-    directory read-only (`~/.local/share/devin/cli/` on macOS and Linux,
-    honoring `XDG_DATA_HOME`; `%APPDATA%\devin\cli\` on Windows) and read only
-    sessions whose working directory is the active workspace. Its schema is
-    internal and version-dependent. If it cannot be read as expected, report
-    the history as unavailable.
+| Need | Source |
+| --- | --- |
+| The current run, for an audit or an evaluation | The session started with `devin --export <path>`. The CLI writes the conversation to that path in ATIF after each turn. A session started without the flag has no export. Always pass a path. |
+| One earlier session | Find its id with `devin list --format json`, then run `devin --resume <id> --export <path>`. The export holds the earlier turns too. Resuming adds one turn to that session. |
+| Many earlier sessions, in `recall` and `automate-me` only | Devin has no bulk export. Open `sessions.db` in the CLI data directory read-only, which is `~/.local/share/devin/cli/` unless `XDG_DATA_HOME` is set, and read only sessions whose working directory is this workspace. Its schema is internal and changes between versions. If you cannot read it, report that the history is unavailable. |
 
-  Always pass `--export` an explicit path. Do not depend on a default export
-  location, read another data directory, or scan other projects.
-- Review evidence is the artifact a reviewer can rerun or inspect: command
-  output, screenshots, files, commits, PRs, attachments, and `decisions.tsv`.
-- Agent Memory is a durable index of lessons, preferences, reusable commands,
-  and links to source sessions. The host owns it. pstack does not create,
-  store, or sync memory, and needs no memory directory in the repository. Use
-  memory to find evidence. Never treat it as evidence that an operation ran.
+An export of the parent does not hold a subagent's tool calls. When a subagent's record is missing, mark its operations `UNVERIFIED`. A summary or a memory note never proves that a tool ran. pstack does not create, store, or sync memory.
 
-Do not assume an export contains every child's tool trace. A tool call without
-its outcome does not confirm the operation. If a child execution record is
-missing or inaccessible, mark that operation `UNVERIFIED`. Memory and a parent's
-summary cannot prove which tools a child ran.
+## Cursor-only features
 
-Invoked skills remain in the session context. Invoke poteto-mode at the start
-of a dedicated session; start a new session to work without those instructions.
-Calling another skill does not unload the previous one.
+When a step needs one of these, put one line in your reply, `Skipped in Devin: <step>. <reason>.`, then go on to the next step. Do not stop, ask, or retry. When a later step needs what the skipped step made, such as a URL or a key, leave a placeholder and name it in the line. Never build a service, a scheduler, or an API integration to replace a skipped feature.
 
-## Continuing work and scheduling
-
-Use native goal continuation for an objective such as getting tests to pass,
-only when the installed version and account support it. `/goal` continues work
-across turns; it does not mean "wake in an hour." The cited CLI changelog records
-a 50-turn pause and plan restrictions, so do not promise unlimited continuation.
-
-For a timed or recurring request, check the installed help or exposed tools
-for a native scheduler and verify what it can keep alive. If present, use its
-supported operation and retain its confirmation. If absent, state that timed
-execution is unsupported in this session. Do not replace it with Cloud
-Automations, Terraform, API calls, cron, launchd, a daemon or a sleep loop.
-The bundled PR watcher is optional. It requires Bun, and its launcher installs
-dependencies when they are absent or stale. Inspect
-[`scripts/bootstrap.ts`](../../skills/poteto-mode/scripts/bootstrap.ts) before
-invoking the launcher; use it only when the existing runtime and dependency
-state already satisfy those checks. Otherwise use the already-available forge
-commands or tools for status, checks and review threads. Do not install a
-runtime or write dependencies into the plugin cache just to obtain watching.
-Report continuous observation unavailable if the existing tools cannot supply
-it. A running watcher does not keep a local session alive when the machine
-sleeps or exits.
-
-## Features outside this port
-
-- Cloud Automations and the upstream Benny Slack automation pack are not set
-  up by this plugin. Their presence in the upstream source is not support.
-- Cursor webhook dashboards (`/make-bot-ui`) are unsupported on Devin. Do not
-  create a replacement service as a fallback.
-- Bugbot and Devin Review service setup is out of scope. Babysit can act on
-  existing authorized PR comments; it does not configure or trigger a new
-  review service.
-
-If one of these features is mandatory for the requested workflow, report the
-missing capability. Continue only the independent, authorized work that can
-still meet its own checks. Do not mark a required skipped step as complete.
-
-## Official references
-
-The installed version and host policy determine what is available. These
-references were checked on 2026-12-05; a static source review is not a live
-Devin execution test.
-
-- [CLI commands and transcript export](https://docs.devin.ai/cli/reference/commands)
-- [Devin Memory and Dreaming](https://docs.devin.ai/product-guides/memory)
-- [Agent Memory Repo](https://cognition.com/agent-memory-repo)
-- [Subagent profiles, model selection and cancellation](https://docs.devin.ai/cli/subagents)
-- [Available models](https://docs.devin.ai/cli/models)
-- [Plugin surfaces and rules](https://docs.devin.ai/cli/extensibility/plugins/overview)
-- [Skills and session context](https://docs.devin.ai/product-guides/skills)
-- [CLI changelog: goal continuation and removal of the old loop command](https://docs.devin.ai/cli/changelog/stable)
+| Cursor | Devin |
+| --- | --- |
+| Cursor Automations: routines, `update_state` routine calls, `api2.cursor.sh/automations` webhooks, routine wakes, and `SendToUser` secret requests | Skip with the line. |
+| Bugbot | Bugbot and Devin Review comments on a GitHub PR are ordinary review threads, so triage them with the forge command that the step gives. Skip a step that starts, waits for, or configures a review bot when the PR has no check or comment from it. |
+| Cursor cloud agents | `environment: "cloud"` maps to a worktree, as in Subagent fields. Skip a step that needs the cloud agent itself, such as its dashboard status or its own machine. |
+| A built-in PR tool | Use the forge command that the step gives, such as `gh pr create`. That is not a skip, so write no line. |
+| `/loop` until a check passes | Keep iterating in this session. `/goal <objective>` continues a run across turns, but only the user can type it. It pauses after 50 turns and some plans do not have it. When the run must outlast this turn, tell the user to start it with `/goal`. |
+| `/loop` on an interval, such as `/loop 1h` | Skip with the line. Devin has no timer. Do not use cron, launchd, or a sleep loop instead. |
+| Custom Mode | A skill stays in context for the rest of the session. Start a new session to work without it. |
+| `cursor-team-kit`: `deslop`, `control-ui`, `control-cli` | The plugin is not installed. For `deslop`, do the cleanup pass yourself. For a control skill, drive the real interface with the session's tools: the shell for a CLI, a browser tool when the session has one, or the project's own driver. When no tool reaches the surface, the verification stays incomplete, and you say so. |
+| `/create-skill` | Write `.devin/skills/<name>/SKILL.md` by hand. |
