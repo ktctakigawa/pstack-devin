@@ -94,10 +94,14 @@ Keep three kinds of record separate.
     launch it with `devin --export <path>`. The CLI writes the conversation to
     that path in ATIF after each turn. A session started without the flag
     leaves no export.
-  - One earlier session (session-pickup): find its id with
-    `devin list --format json`, then `devin --resume <id> --export <path>`.
-    The export holds the whole conversation, earlier turns included. Resuming
-    adds one turn to that session.
+  - One earlier session (session-pickup): use the native session view or a
+    user-supplied export first. When the original working directory is known,
+    run `devin list --format json` there to find the session id. Otherwise use
+    the interactive `devin --resume` picker, which lists all sessions. An
+    export is written only after a turn completes; resuming alone does not
+    create one. Do not add a turn only to create an export unless the user
+    authorizes that write. If no usable history or export exists, report the
+    trail as unavailable.
   - Many earlier sessions (recall and automate-me only): no documented bulk
     export exists. These two skills may open `sessions.db` in the CLI data
     directory read-only (`~/.local/share/devin/cli/` on macOS and Linux,
