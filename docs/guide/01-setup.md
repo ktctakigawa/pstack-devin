@@ -34,7 +34,7 @@ For a question about models, cost, or which worker handles a role, run:
 
 [`/pstack:setup-pstack`](../../skills/setup-pstack/SKILL.md) shows the native profiles or child modes available in the current environment. It changes choices only when requested. Basic workflows use the defaults in [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection), so a missing preferences file does not block a task.
 
-Local delegation chooses a profile. The bundled implementation profile is `pstack:poteto-agent`; if it is unavailable, the shared selection rules use an available native worker with the required instructions. `subagent_general` inherits the parent model. `subagent_explore` and unpinned custom profiles use the host's default subagent model. `auto` and `inherit-parent` select `subagent_general` in Local; they are not model IDs. A profile's name alone does not establish which model ran.
+Local delegation chooses a profile. The bundled implementation profile `pstack:poteto-agent` pins Claude Opus 5.5 XHigh Fast. If it is unavailable, the shared selection rules use an available native worker with the required instructions. `subagent_general` inherits the parent model. `subagent_explore` and unpinned custom profiles use the host's default subagent model. `auto` and `inherit-parent` select `subagent_general` in Local; they are not model IDs. A profile's name alone does not establish which model ran.
 
 Cloud does not load plugin `agents/` profiles. It can use the child/session tools already exposed in that environment, with the relevant instructions included. If those tools are absent, pstack reports the limitation instead of asking you to register an API, set up Cloud Automations, or build a replacement worker service.
 

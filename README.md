@@ -26,8 +26,9 @@ To use the workflow for a task:
 ```
 
 Installing the plugin does not activate poteto-mode. Basic use does not require
-`/pstack:setup-pstack`; run it only if you want to inspect or change the
-available role-to-profile choices. Invoked skills remain in the conversation,
+`/pstack:setup-pstack`; run it to inspect or change the models assigned to roles,
+including creating a native profile for another available model. Invoked skills
+remain in the conversation,
 so start a new session when you want to work without poteto-mode.
 
 ## What this port uses
@@ -36,8 +37,8 @@ so start a new session when you want to work without poteto-mode.
 | --- | --- | --- |
 | Skills, rules and task steps | Devin's plugin and session tools | Available on Local and Cloud, subject to host support. |
 | Parallel tasks and reviews | Existing subagent profiles and background execution | Each writer needs an isolated output. Confirm completion or cancellation for each worker. |
-| Model selection | Available models and native worker profiles | Different prompts on one model do not provide a different-vendor review. |
-| Cloud work | The CLI's supported Cloud workflow or an already-available child-session tool | Cloud children receive their own instructions and checkout details; Local custom profiles do not load there. |
+| Model selection | Cursor's `large` model defaults in Local; optional per-role choices | Local model access depends on the account. Different prompts on one model do not provide a different-vendor review. |
+| Cloud work | The CLI's supported Cloud workflow, or an already-available child-session tool on an already-running Cloud session | Cloud workers receive their own instructions and checkout details. A running Cloud worker can use its native child-session capability. For the CLI's non-interactive workflow, see the Devin execution guide; local custom profiles and model preferences do not carry over. |
 | Recall and evaluation | Current conversation, native history tools or a supplied Devin export | Missing history or child tool traces remain missing evidence. |
 | Continued work | Native goal continuation, where supported | A goal is not a timed wake-up and does not promise unlimited execution. |
 | Timed or recurring work | A native scheduler only when the installed host actually exposes one | Otherwise unsupported; the plugin does not create a replacement scheduler. |
@@ -46,6 +47,17 @@ so start a new session when you want to work without poteto-mode.
 The [Devin execution guide](docs/harness/devin.md) explains the tool mappings,
 model choices and limitations. Standalone skills follow the same rules as
 poteto-mode.
+
+With the bundled Local defaults, implementation, judgment, and prose use
+Claude Opus 5.5 XHigh Fast. Swarm workers and verification use Opus 5.5 High
+Fast. Comparison and review panels use Fable 5.2 High, Opus 5.5 High Fast,
+and Gemini 4 Neon XHigh. These are Cursor's `large` defaults, subject to
+account availability. Optional profiles also pin GPT-6.2 Sol XHigh Thinking
+Fast, GPT-6.2 Astra XHigh Thinking Fast, SWE-2.1 Ultrafast XHigh,
+and SWE-2 Max, so a parent running SWE or Opus can delegate to those exact
+models. Use `/pstack:setup-pstack` to choose another budget or override
+individual roles. Each worker has its own model usage. Fast variants can have
+different rates.
 
 Cloud Automations, the upstream Benny Slack automation pack and Cursor webhook
 dashboards are outside this port. Bugbot and Devin Review setup is also outside

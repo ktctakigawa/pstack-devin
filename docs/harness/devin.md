@@ -12,8 +12,8 @@ playbooks and delegated work, even without invoking poteto-mode first.
 | --- | --- | --- |
 | Questions, todo lists, file searches | The session's native question, task-list and search tools | Follow the host's permissions and available tool set. |
 | `Task` and background workers | Local `run_subagent` with an available profile; native result reading | A prompt cannot select a different model by itself. Background workers can use only already-approved tools. |
-| Cloud workers | An already-available native Cloud delegation tool, including the CLI's supported Cloud workflow | Do not create an API integration or Cloud Automation to obtain a missing tool. |
-| Per-role models | [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection) and optional `/pstack:setup-pstack` | Local custom profiles choose models with `model:`. Cloud modes must be offered by the current tool. |
+| Cloud workers | `devin --cloud -p` from a Local worker using the current Cloud setup, or the already-available child-session tool on an already-running Cloud session | Do not create an API integration or Cloud Automation to obtain a missing tool. Non-interactive Cloud starts use the Cloud defaults for OS and model; a selected profile or model cannot be assumed to carry over. |
+| Per-role models | Bundled model profiles, [Worker selection](../../skills/poteto-mode/SKILL.md#worker-selection), and optional `/pstack:setup-pstack` | Local profiles choose models with `model:`. Model access depends on the account. In Cloud, interactive `/model` can select a supported model; `devin --cloud -p` cannot be counted on to apply a local `--model` selection or profile. |
 | Separate writable outputs | Native isolation when offered, or separate Git worktrees for the task | Assign and verify each worker's location before concurrent writes. Separate conversations do not imply separate checkouts. |
 | Cancel or pause | Native cancellation when available, followed by each worker's terminal status | Stopping a parent turn or its wait does not prove the child stopped. Otherwise report which stops are unconfirmed. |
 | UI/CLI proof and cleanup | Available native interface tools, project drivers and cleanup checks | Missing required live proof remains an incomplete gate. Do not require cursor-team-kit. |
@@ -27,18 +27,60 @@ Do not assume shared files or nested spawning.
 
 ## Models without required setup
 
-Start with the available native profiles. The bundled implementation profile
-pins `swe-2-max`, subject to availability and host policy. Resolve a missing or
-rejected profile through Worker selection and report the actual fallback.
+The bundled Local defaults follow Cursor's `large` role mapping. Check account access with
+`devin models list --format json` or the installed native model list before
+selecting one; installation alone does not establish model access.
+
+| Profile | Configured model | Default use |
+| --- | --- | --- |
+| `pstack:poteto-agent` | `claude-opus-5-5-xhigh-fast` | Implementation, judgment, and prose |
+| `pstack:poteto-opus` | `claude-opus-5-5-high-fast` | Swarm, verification, comparison and review panels, cross-judge pool |
+| `pstack:poteto-fable` | `claude-fable-5-2-high` | Comparison and review panels |
+| `pstack:poteto-gemini` | `gemini-4-neon-xhigh` | Comparison and review panels, cross-judge pool |
+| `pstack:poteto-sol` | `gpt-6-2-sol-xhigh-priority` | Optional alternative implementation or panel worker |
+| `pstack:poteto-astra` | `gpt-6-2-astra-xhigh-priority` | Optional alternative implementation or panel worker |
+| `pstack:poteto-swe-lightning` | `swe-2-1-xhigh-lightning` | Optional high-cost ultrafast implementation or panel worker |
+| `pstack:poteto-swe-2-max` | `swe-2-max` | Optional alternative implementation or panel worker |
+
+The Sol, Astra, and SWE profiles are not assigned to any role by default. They
+make those exact models selectable independently of the parent model. Sol and
+Astra can provide a different-vendor panel or cross-judge when the parent is
+not OpenAI. Any role can select another verified profile. Persistent pstack role assignments use exact model identifiers, not family aliases that drift to later versions. Distinguish a configured identifier from a runtime-confirmed model. The CLI's subagent panel does not currently display the effective model. Resolve a missing or rejected selection through Worker selection and report the fallback.
 `auto` and `inherit-parent` select the native parent-inheriting profile in
 Local; omitting a custom profile's `model:` does not guarantee inheritance.
 
-For `/arena`, `/interrogate` and evaluation, use already-available profiles with
-known models when the task calls for model diversity. A same-model panel can
-provide independent perspectives, but cannot count as a different-vendor check.
-If that check cannot run, report it skipped and preserve any required gate.
-Optional role overrides use one mapping for both standalone skills and
-poteto-mode. Do not write Cursor model settings or invent model identifiers.
+For `/arena`, `/interrogate` and evaluation, the default Local panel has one
+Fable, one Opus, and one Gemini worker, subject to model availability and the
+user's usage limits. A configured panel runs one worker per entry, even when
+entries repeat; concurrency limits control batching. The cross-judge pool is
+ordered Opus, Gemini and selects only one available worker from a known
+vendor different from the parent's. A same-model panel can provide independent
+attempts, but cannot count as a different-vendor check. If a required model mix
+or judge is unavailable, report the gap rather than treating it as a pass.
+
+`/pstack:setup-pstack` can assign these profiles to other roles and create a
+native Local profile with a verified `model:` for another selected model. The
+same role mapping applies to standalone skills and poteto-mode. Custom profiles
+use Devin's standard agent directories; no external router or service is needed.
+
+### Reasoning budgets and Cloud availability
+
+Fable and Opus share a vendor for cross-judge selection. Every worker consumes
+its own model usage; choosing a different mix can change credit or quota use.
+
+[Setup pstack](../../skills/setup-pstack/SKILL.md) offers the Cursor role
+mapping with `large`, `medium`, and `small` budgets in Local. For example, on
+`large`, Opus implementation uses XHigh Fast, the Opus panel seat uses High
+Fast, and the Gemini 4 Neon seat uses XHigh standard. `medium` and `small` lower
+each seat by one and two effort levels respectively.
+
+Setup selects the exact identifier from Devin's model catalog and pins it in a
+native profile's `model:`. For example, `claude-opus-5-5-xhigh-fast` pins both
+XHigh and Fast. Other families can use different identifiers for their speed
+tiers. Availability varies by account, and setup asks before saving a
+substitution. The Local profiles apply to CLI/Desktop; Cloud child sessions
+only expose their own supported modes. Catalog and profile checks are separate
+from live worker launch, effective model selection, and result collection.
 
 ## History and session state
 
@@ -94,7 +136,7 @@ still meet its own checks. Do not mark a required skipped step as complete.
 ## Official references
 
 The installed version and host policy determine what is available. These
-references were checked on 2026-12-03; a static source review is not a live
+references were checked on 2026-12-04; a static source review is not a live
 Devin execution test.
 
 - [CLI commands and transcript export](https://docs.devin.ai/cli/reference/commands)
