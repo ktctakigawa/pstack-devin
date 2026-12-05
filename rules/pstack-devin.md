@@ -45,11 +45,15 @@ approval gates before any playbook instruction.
   For arena, interrogate and eval, disclose the actual models if
   known. If a different-vendor judge is required but unavailable, skip that
   judgment and report it. Different prompts are not different models.
-- For recall, reflect and eval use only authorized transcripts for this
-  workspace: the current conversation, an available native history view, or
-  a supplied Devin export. Do not search Cursor caches or undocumented session
-  databases. Without the required trace, report missing evidence; a memory
-  note or worker's summary is not proof of tool use.
+- For recall, reflect and eval use only authorized records for this
+  workspace: the current conversation, an available native history view,
+  or a Devin export written to an explicit `--export` path. Only recall and
+  automate-me may also open `sessions.db` in the CLI data directory
+  read-only, limited to sessions of this workspace. Treat it as internal and
+  version-dependent. Do not search Cursor caches, read another data
+  directory, or scan unrelated projects. pstack does not manage memory.
+  Without the required trace, report missing evidence; a memory note or
+  worker's summary is not proof of tool use.
 - Separate continued work from timed wake-ups. Use native `/goal` only where
   the installed host supports it. For a time or interval, first verify an
   available native timer/scheduler and its semantics. Do not assume Cursor's
