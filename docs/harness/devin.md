@@ -27,52 +27,43 @@ Do not assume shared files or nested spawning.
 
 ## Models without required setup
 
-The plugin includes these Local profiles. Check account access with
+The bundled Local defaults follow Cursor's `large` role mapping. Check account access with
 `devin models list --format json` or the installed native model list before
 selecting one; installation alone does not establish model access.
 
 | Profile | Configured model | Default use |
 | --- | --- | --- |
-| `pstack:poteto-agent` | `swe-2-max` | Implementation, judgment, and prose |
-| `pstack:poteto-opus` | `opus` | Comparison and review panels; eligible cross-judge |
-| `pstack:poteto-codex` | `codex` | Comparison and review panels; eligible cross-judge |
-| `pstack:poteto-gemini` | `gemini` | Comparison and review panels; eligible cross-judge |
+| `pstack:poteto-agent` | `claude-opus-5-5-xhigh-fast` | Implementation, judgment, and prose |
+| `pstack:poteto-opus` | `claude-opus-5-5-high-fast` | Swarm, verification, comparison and review panels, cross-judge pool |
+| `pstack:poteto-fable` | `claude-fable-5-2-high` | Comparison and review panels |
+| `pstack:poteto-gemini` | `gemini-4-neon-xhigh` | Comparison and review panels, cross-judge pool |
 
-Any role can select another available profile. The three family aliases are
-documented by Devin and track the latest family versions; they do not pin an
-exact version or reasoning level. Distinguish the configured alias, a resolved
-identifier from model discovery, and a runtime-confirmed model. The CLI's
+Any role can select another available profile, including `pstack:poteto-codex`,
+which uses Devin's `codex` family alias. Distinguish a configured identifier
+from a runtime-confirmed model. The CLI's
 subagent panel does not currently display the effective model. Resolve a
 missing or rejected selection through Worker selection and report the fallback.
 `auto` and `inherit-parent` select the native parent-inheriting profile in
 Local; omitting a custom profile's `model:` does not guarantee inheritance.
 
 For `/arena`, `/interrogate` and evaluation, the default Local panel has one
-Opus, one Codex, and one Gemini worker, subject to model availability and the
+Fable, one Opus, and one Gemini worker, subject to model availability and the
 user's usage limits. A configured panel runs one worker per entry, even when
 entries repeat; concurrency limits control batching. The cross-judge pool is
-ordered Opus, Gemini, Codex and selects only one available worker from a known
+ordered Opus, Gemini and selects only one available worker from a known
 vendor different from the parent's. A same-model panel can provide independent
 attempts, but cannot count as a different-vendor check. If a required model mix
 or judge is unavailable, report the gap rather than treating it as a pass.
 
 `/pstack:setup-pstack` can assign these profiles to other roles and create a
-native Local profile with a verified `model:` for another selected model. For
-example, ask it to use Opus for implementation and SWE for verification. The
+native Local profile with a verified `model:` for another selected model. The
 same role mapping applies to standalone skills and poteto-mode. Custom profiles
 use Devin's standard agent directories; no external router or service is needed.
 
-### Differences from Cursor's model defaults
+### Reasoning budgets and Cloud availability
 
-Role-specific model selection and independent model panels are supported by
-these instructions. Their defaults are intentionally different: implementation
-stays on SWE, verification inherits the parent, and the panel uses Codex where
-Cursor's current panel uses Fable. Setup can select available Opus models for
-implementation and verification and available Fable/Opus/Gemini models for
-panels. It must detect a real Fable identifier rather than assume an alias.
-Fable and Opus share a vendor, so one cannot cross-judge the other as a different
-vendor. Every worker consumes its own model usage; choosing a different mix can
-change credit or quota use.
+Fable and Opus share a vendor for cross-judge selection. Every worker consumes
+its own model usage; choosing a different mix can change credit or quota use.
 
 [Setup pstack](../../skills/setup-pstack/SKILL.md) offers the Cursor role
 mapping with `large`, `medium`, and `small` budgets in Local. For example, on

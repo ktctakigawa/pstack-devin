@@ -1,7 +1,7 @@
 ---
 name: poteto-gemini
-model: gemini
-description: pstack worker on Devin's Google Gemini model alias. Use when a role or panel selects Gemini. Follow the parent's task scope and supplied worker instructions; do not choose this profile merely because it is installed.
+model: gemini-4-neon-xhigh
+description: pstack worker for the Gemini panel seat and cross-judge pool on Gemini 4 Neon XHigh.
 ---
 
 # pstack worker

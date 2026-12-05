@@ -1,7 +1,7 @@
 ---
 name: poteto-opus
-model: opus
-description: pstack worker on Devin's Claude Opus model alias. Use when a role or panel selects Opus. Follow the parent's task scope and supplied worker instructions; do not choose this profile merely because it is installed.
+model: claude-opus-5-5-high-fast
+description: Default pstack worker for swarm, verification, and the Opus panel seat on Claude Opus 5.5 High Fast.
 ---
 
 # pstack worker

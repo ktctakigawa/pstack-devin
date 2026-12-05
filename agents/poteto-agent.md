@@ -1,7 +1,7 @@
 ---
 name: poteto-agent
-model: swe-2-max
-description: Default pstack SWE worker for implementation, judgment, and prose; also usable for another role that selects SWE. Use for delegates, not as the runner for /poteto-mode itself. Direct playbook delegates read poteto-mode in full; routed skills keep their own brief and scope.
+model: claude-opus-5-5-xhigh-fast
+description: Default pstack implementation, judgment, and prose worker on Claude Opus 5.5 XHigh Fast. Direct playbook delegates read poteto-mode in full; routed skills keep their own brief and scope.
 ---
 
 # Poteto subagent

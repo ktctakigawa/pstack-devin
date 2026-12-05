@@ -28,14 +28,11 @@ Show the effective profile or mode, configured model/alias, resolved model if kn
 
 ### Match Cursor's reasoning budget and fast variants (Local)
 
-When asked to match Cursor's model choices, start from the following large-budget targets for the requested roles. An explicit full Cursor match selects this mapping; a budget or speed change alone keeps the current role assignments, family versions and panel order. Fable and Opus share the same vendor. Preserve choices outside the request.
-
-| Role | Model and effort at `large` |
-| --- | --- |
-| `feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `judgment and prose` | Opus 5.5 `xhigh` fast |
-| `swarm workers` | Opus 5.5 `high` fast |
-| `arena runners`, `interrogate reviewers` | Fable 5.2 `high` standard, Opus 5.5 `high` fast, Gemini 4 Neon `xhigh` standard |
-| `arena cross-judge pool` | Opus 5.5 `high` fast, Gemini 4 Neon `xhigh` standard |
+The bundled [Local defaults](../poteto-mode/SKILL.md#worker-selection) are the
+Cursor `large` targets. For an explicit Cursor match, take each requested role's
+profiles from that table and read their pinned models. A budget or speed change
+alone keeps the current role assignments, family versions and panel order.
+Preserve choices outside the request.
 
 When asked to match Cursor, default to `large` if no budget is specified. Use `large` for the table's targets, `medium` for one step down, and `small` for two steps down on `xhigh → high → medium → low`, stopping at `low`. Compute each seat from the table on every Cursor-matching run, including when reapplying a budget. A budget-only request for the current assignments targets `xhigh`, `high`, or `medium` respectively unless the user supplies a per-role effort. A speed-only change keeps the configured effort; an effort-only change keeps the configured speed. For an alias or profile with unknown effective effort or speed, resolve it from the host or ask for the missing choice. Keep `auto` and `inherit-parent` unless the user chooses a pinned model.
 
@@ -49,7 +46,7 @@ In Cloud, use only the modes exposed by the child-session tool. The Local profil
 
 If the user only asked to inspect setup, report the mapping and stop. If they requested a change, use their specified choices and ask only for missing choices that affect the result. Honor the host's settings and permissions.
 
-Reuse a suitable bundled or existing profile when it has the selected model. A request to configure role models, including matching Cursor's mix, also covers creating the missing native Local profiles needed for those choices. Write a Markdown profile under `.devin/agents/` for a requested project scope or `~/.config/devin/agents/` for user scope, with a unique `name:`, a task-specific `description:`, and `model:` set to the verified identifier. Default persistent pstack preferences and their profiles to user scope. Put the same worker-brief requirements as the bundled model profiles in its body. Use exact identifiers when the user needs reproducible versions; the bundled aliases follow the latest family versions. Do not grant extra permissions, enable nesting, edit the installed plugin cache, or replace an unrelated profile. Report the selected scope and definitions.
+Reuse a suitable bundled or existing profile when it has the selected model. A request to configure role models, including matching Cursor's mix, also covers creating the missing native Local profiles needed for those choices. Write a Markdown profile under `.devin/agents/` for a requested project scope or `~/.config/devin/agents/` for user scope, with a unique `name:`, a task-specific `description:`, and `model:` set to the verified identifier. Default persistent pstack preferences and their profiles to user scope. Put the same worker-brief requirements as the bundled model profiles in its body. Do not grant extra permissions, enable nesting, edit the installed plugin cache, or replace an unrelated profile. Report the selected scope and definitions.
 
 After creating or changing a profile, verify that Devin exposes it before selecting it. If a new session is needed, report the configuration as saved but not active. Report configuration-only checks separately from any live worker run.
 

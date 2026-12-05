@@ -37,7 +37,7 @@ so start a new session when you want to work without poteto-mode.
 | --- | --- | --- |
 | Skills, rules and task steps | Devin's plugin and session tools | Available on Local and Cloud, subject to host support. |
 | Parallel tasks and reviews | Existing subagent profiles and background execution | Each writer needs an isolated output. Confirm completion or cancellation for each worker. |
-| Model selection | Bundled SWE, Opus, Codex and Gemini profiles; optional per-role choices | Local model access depends on the account. Different prompts on one model do not provide a different-vendor review. |
+| Model selection | Cursor's `large` model defaults in Local; optional per-role choices | Local model access depends on the account. Different prompts on one model do not provide a different-vendor review. |
 | Cloud work | The CLI's supported Cloud workflow, or an already-available child-session tool on an already-running Cloud session | Cloud workers receive their own instructions and checkout details. A running Cloud worker can use its native child-session capability. For the CLI's non-interactive workflow, see the Devin execution guide; local custom profiles and model preferences do not carry over. |
 | Recall and evaluation | Current conversation, native history tools or a supplied Devin export | Missing history or child tool traces remain missing evidence. |
 | Continued work | Native goal continuation, where supported | A goal is not a timed wake-up and does not promise unlimited execution. |
@@ -48,12 +48,13 @@ The [Devin execution guide](docs/harness/devin.md) explains the tool mappings,
 model choices and limitations. Standalone skills follow the same rules as
 poteto-mode.
 
-The implementation default remains SWE. Local comparison and review panels
-default to one Opus, one Codex, and one Gemini worker when those models are
-available. In Local, ask `/pstack:setup-pstack` to match Cursor with the
-`large`, `medium`, or `small` budget. Setup resolves each role to a Devin model
-variant with the matching reasoning level and speed tier when available.
-Each worker has its own model usage. Fast variants can have different rates.
+With the bundled Local defaults, implementation, judgment, and prose use
+Claude Opus 5.5 XHigh Fast. Swarm workers and verification use Opus 5.5 High
+Fast. Comparison and review panels use Fable 5.2 High, Opus 5.5 High Fast,
+and Gemini 4 Neon XHigh. These are Cursor's `large` defaults, subject to
+account availability. Use `/pstack:setup-pstack` to choose another budget or
+override individual roles. Each worker has its own model usage. Fast variants
+can have different rates.
 
 Cloud Automations, the upstream Benny Slack automation pack and Cursor webhook
 dashboards are outside this port. Bugbot and Devin Review setup is also outside
