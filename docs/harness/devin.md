@@ -38,8 +38,7 @@ selecting one; installation alone does not establish model access.
 | `pstack:poteto-fable` | `claude-fable-5-2-high` | Comparison and review panels |
 | `pstack:poteto-gemini` | `gemini-4-neon-xhigh` | Comparison and review panels, cross-judge pool |
 
-Any role can select another available profile, including `pstack:poteto-codex`,
-which uses Devin's `codex` family alias. Distinguish a configured identifier
+Any role can select another verified profile. Distinguish a configured identifier
 from a runtime-confirmed model. The CLI's
 subagent panel does not currently display the effective model. Resolve a
 missing or rejected selection through Worker selection and report the fallback.
