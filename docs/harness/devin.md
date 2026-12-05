@@ -39,7 +39,6 @@ selecting one; installation alone does not establish model access.
 | `pstack:poteto-gemini` | `gemini-4-neon-xhigh` | Comparison and review panels, cross-judge pool |
 | `pstack:poteto-sol` | `gpt-6-2-sol-xhigh-priority` | Optional alternative implementation or panel worker |
 | `pstack:poteto-astra` | `gpt-6-2-astra-xhigh-priority` | Optional alternative implementation or panel worker |
-| `pstack:poteto-swe` | `swe-2-1-xhigh` | Optional alternative implementation or panel worker |
 | `pstack:poteto-swe-lightning` | `swe-2-1-xhigh-lightning` | Optional high-cost ultrafast implementation or panel worker |
 | `pstack:poteto-swe-2-max` | `swe-2-max` | Optional alternative implementation or panel worker |
 

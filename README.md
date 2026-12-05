@@ -53,9 +53,9 @@ Claude Opus 5.5 XHigh Fast. Swarm workers and verification use Opus 5.5 High
 Fast. Comparison and review panels use Fable 5.2 High, Opus 5.5 High Fast,
 and Gemini 4 Neon XHigh. These are Cursor's `large` defaults, subject to
 account availability. Optional profiles also pin GPT-6.2 Sol XHigh Thinking
-Fast, GPT-6.2 Astra XHigh Thinking Fast, SWE-2.1 XHigh in normal or Ultrafast
-form, and SWE-2 Max, so a parent running SWE or Opus can delegate to those
-exact models. Use `/pstack:setup-pstack` to choose another budget or override
+Fast, GPT-6.2 Astra XHigh Thinking Fast, SWE-2.1 Ultrafast XHigh,
+and SWE-2 Max, so a parent running SWE or Opus can delegate to those exact
+models. Use `/pstack:setup-pstack` to choose another budget or override
 individual roles. Each worker has its own model usage. Fast variants can have
 different rates.
 
