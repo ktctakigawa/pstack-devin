@@ -39,11 +39,14 @@ selecting one; installation alone does not establish model access.
 | `pstack:poteto-gemini` | `gemini-4-neon-xhigh` | Comparison and review panels, cross-judge pool |
 | `pstack:poteto-sol` | `gpt-6-2-sol-xhigh-priority` | Optional alternative implementation or panel worker |
 | `pstack:poteto-astra` | `gpt-6-2-astra-xhigh-priority` | Optional alternative implementation or panel worker |
+| `pstack:poteto-swe` | `swe-2-1-xhigh` | Optional alternative implementation or panel worker |
+| `pstack:poteto-swe-lightning` | `swe-2-1-xhigh-lightning` | Optional high-cost ultrafast implementation or panel worker |
+| `pstack:poteto-swe-2-max` | `swe-2-max` | Optional alternative implementation or panel worker |
 
-The Sol and Astra profiles are not assigned to any role by default. They make
-those exact OpenAI models selectable independently of the parent model, and
-can provide a different-vendor panel or cross-judge when the parent is not
-OpenAI. Any role can select another verified profile. Persistent pstack role assignments use exact model identifiers, not family aliases that drift to later versions. Distinguish a configured identifier from a runtime-confirmed model. The CLI's subagent panel does not currently display the effective model. Resolve a missing or rejected selection through Worker selection and report the fallback.
+The Sol, Astra, and SWE profiles are not assigned to any role by default. They
+make those exact models selectable independently of the parent model. Sol and
+Astra can provide a different-vendor panel or cross-judge when the parent is
+not OpenAI. Any role can select another verified profile. Persistent pstack role assignments use exact model identifiers, not family aliases that drift to later versions. Distinguish a configured identifier from a runtime-confirmed model. The CLI's subagent panel does not currently display the effective model. Resolve a missing or rejected selection through Worker selection and report the fallback.
 `auto` and `inherit-parent` select the native parent-inheriting profile in
 Local; omitting a custom profile's `model:` does not guarantee inheritance.
 
