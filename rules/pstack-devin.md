@@ -38,8 +38,8 @@ approval gates before any playbook instruction.
   For setup-pstack, report the effective mappings. Only on an explicit request,
   where host policy permits, save confirmed Devin role overrides and create
   any native profile needed for the selected model. Do not apply Cursor model
-  settings or invent reasoning fields. Optional role mappings use the same
-  Worker selection rules for every entry point. Never require setup-pstack
+  settings, invent reasoning fields, or save family aliases as fixed role models.
+  Optional role mappings use the same Worker selection rules for every entry point. Never require setup-pstack
   for the defaults. Each panel entry is one worker; an ordered cross-judge
   pool selects one eligible judge. Honor the user's model and usage limits.
   For arena, interrogate and eval, disclose the actual models if

@@ -38,10 +38,7 @@ selecting one; installation alone does not establish model access.
 | `pstack:poteto-fable` | `claude-fable-5-2-high` | Comparison and review panels |
 | `pstack:poteto-gemini` | `gemini-4-neon-xhigh` | Comparison and review panels, cross-judge pool |
 
-Any role can select another verified profile. Distinguish a configured identifier
-from a runtime-confirmed model. The CLI's
-subagent panel does not currently display the effective model. Resolve a
-missing or rejected selection through Worker selection and report the fallback.
+Any role can select another verified profile. Persistent pstack role assignments use exact model identifiers, not family aliases that drift to later versions. Distinguish a configured identifier from a runtime-confirmed model. The CLI's subagent panel does not currently display the effective model. Resolve a missing or rejected selection through Worker selection and report the fallback.
 `auto` and `inherit-parent` select the native parent-inheriting profile in
 Local; omitting a custom profile's `model:` does not guarantee inheritance.
 
