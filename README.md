@@ -40,9 +40,24 @@ So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads 
 | Parallel writers | Devin does not isolate a subagent's checkout. Each writer gets its own Git worktree. |
 | History | `devin --export <path>` records a run. Devin has no transcript folder. |
 | Continued runs | You start a long run with `/goal`. Devin has no timer, so interval checks are skipped. |
-| Cursor-only features | Cursor Automations, the Benny automation pack, webhook dashboards and `cursor-team-kit` are skipped with a one-line note. |
+| Cursor-only features | Cursor Automations, webhook dashboards and `cursor-team-kit` are skipped with a one-line note. |
+| Benny | Cursor runs Benny as two cloud automations. Here `/pstack:benny` runs it once in your session, on the Slack reports you pick. See [Benny](#benny). |
 
 The plugin does not set up a service, a scheduler or an API integration.
+
+## Benny
+
+Benny triages Slack issue reports, then reproduces and fixes confirmed bugs. Upstream runs it as two Cursor Automations that react to each new post. This port keeps upstream's files in `automations/benny/` and adds one entry skill:
+
+```text
+/pstack:benny
+```
+
+It reads the configured channel once, lists the reports that have no Benny verdict yet, and handles the ones you pick. Nothing runs between sessions. The [Benny adapter](docs/harness/devin-benny.md) lists every difference from upstream.
+
+You provide a Slack connection in your Devin session, such as the Slack MCP server, and a configuration in `.devin/benny/`. Replies are posted as the Slack user you signed in with. The plugin ships no Slack connection.
+
+Benny on Devin has not been run against a live Slack channel from Devin Local. Run it on a test channel first.
 
 ## Learn the workflows
 
@@ -52,6 +67,6 @@ Not every workflow has been run on Devin. A skill reports a missing model, tool,
 
 ## Upstream and maintenance
 
-`main` is the Devin distribution. The `cursor` branch mirrors the official `pstack/` directory, and an hourly job updates only that mirror. To take an upstream release, run `node scripts/generate-devin-tree.mjs` on a branch off `main` and open a pull request. Do not edit `skills/`, `agents/` or `docs/guide/` by hand. A check fails when they differ from the generator's output.
+`main` is the Devin distribution. The `cursor` branch mirrors the official `pstack/` directory, and an hourly job updates only that mirror. To take an upstream release, run `node scripts/generate-devin-tree.mjs` on a branch off `main` and open a pull request. Do not edit `skills/`, `agents/`, `docs/guide/` or `automations/` by hand. A check fails when they differ from the generator's output.
 
 [Maintenance and verification](docs/other-devin-port.md) · [Contributing](docs/other-contributing.md) · [Reporting security issues](docs/other-security.md) · [MIT license and upstream copyright](LICENSE)

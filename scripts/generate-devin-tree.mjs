@@ -10,12 +10,16 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS_DIR = "skills";
 const AGENTS_DIR = "agents";
 const GUIDE_DIR = "docs/guide";
+const BENNY_DIR = "automations/benny";
+// Skills written for Devin. The generator copies them into `skills/`.
+const DEVIN_SKILLS_DIR = "devin/skills";
 const ADAPTER = "docs/harness/devin.md";
+const BENNY_ADAPTER = "docs/harness/devin-benny.md";
 const MANIFEST = ".devin-plugin/plugin.json";
 const PIN = "UPSTREAM";
 // Repo-owned files that generated links may keep pointing at.
-const PRESENT = ["README.md", "LICENSE", ADAPTER];
-const OWNED = [SKILLS_DIR, AGENTS_DIR, GUIDE_DIR, MANIFEST, PIN];
+const PRESENT = ["README.md", "LICENSE", ADAPTER, BENNY_ADAPTER];
+const OWNED = [SKILLS_DIR, AGENTS_DIR, GUIDE_DIR, BENNY_DIR, MANIFEST, PIN];
 const COMMAND = "node scripts/generate-devin-tree.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
@@ -144,6 +148,19 @@ try {
   for (const [key, using] of users) {
     if (!adapter.includes(key)) problems.push(`Devin adapter has no row for ${key}, used by ${using.join(", ")}`);
   }
+  const devinSkills = existsSync(join(ROOT, DEVIN_SKILLS_DIR)) ? readdirSync(join(ROOT, DEVIN_SKILLS_DIR)).filter((name) => existsSync(join(ROOT, DEVIN_SKILLS_DIR, name, "SKILL.md"))) : [];
+  for (const skill of devinSkills) {
+    if (skills.includes(skill)) problems.push(`${DEVIN_SKILLS_DIR}/${skill} has the name of an upstream skill`);
+    const name = readFileSync(join(ROOT, DEVIN_SKILLS_DIR, skill, "SKILL.md"), "utf8").match(/^---\n[\s\S]*?^name:(.*)$/m)?.[1].trim();
+    if (name !== skill) problems.push(`${DEVIN_SKILLS_DIR}/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
+  }
+  // Benny's entry files are not slash skills, so each needs a title for the line that sends Devin to the Benny adapter.
+  const bennyEntries = walk(join(pstack, BENNY_DIR))
+    .map((path) => relative(pstack, path))
+    .filter((path) => path.endsWith("/SKILL.md") || path === `${BENNY_DIR}/FOR_AGENTS.md`);
+  for (const path of bennyEntries) {
+    if (!/^# /m.test(readFileSync(join(pstack, path), "utf8"))) problems.push(`${path} has no H1 for the Benny adapter line`);
+  }
   for (const problem of problems) console.log(`FAIL ${problem}`);
   if (problems.length > 0) process.exit(1);
 
@@ -164,8 +181,21 @@ try {
       ...walk(join(pstack, SKILLS_DIR)),
       ...walk(join(pstack, AGENTS_DIR)),
       ...walk(join(pstack, GUIDE_DIR)),
+      ...walk(join(pstack, BENNY_DIR)),
     ];
     const files = new Map(copies.map((path) => [relative(pstack, path), file(path)]));
+    for (const skill of devinSkills) {
+      const dir = join(ROOT, DEVIN_SKILLS_DIR, skill);
+      for (const path of walk(dir)) files.set(posix.join(SKILLS_DIR, skill, relative(dir, path)), file(path));
+    }
+    for (const path of bennyEntries) {
+      const up = "../".repeat(path.split("/").length - 1);
+      const bennyLine =
+        `In Devin, read [the Devin adapter](${up}${ADAPTER}) and [Benny in Devin](${up}${BENNY_ADAPTER}) before you follow this file. ` +
+        "They map its Cursor Automation steps to a Devin session.";
+      const text = files.get(path).bytes.toString("utf8");
+      files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${bennyLine}\n\n`));
+    }
     const line =
       `In Devin, read [the Devin adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
       "It maps the Cursor names in pstack skills to Devin.";
@@ -226,7 +256,7 @@ try {
 
   if (check) {
     const onDisk = new Map();
-    for (const dir of [SKILLS_DIR, AGENTS_DIR, GUIDE_DIR]) {
+    for (const dir of [SKILLS_DIR, AGENTS_DIR, GUIDE_DIR, BENNY_DIR]) {
       const abs = join(ROOT, dir);
       if (existsSync(abs)) for (const path of walk(abs)) onDisk.set(relative(ROOT, path), file(path));
     }
@@ -256,7 +286,7 @@ try {
       chmodSync(join(ROOT, path), executable ? 0o755 : 0o644);
     }
     const wrapped = [...classes.values()].filter(({ wrap }) => wrap).length;
-    console.log(`${skills.length} skills, ${wrapped} SKILL.md files with the adapter line, upstream ${sha.slice(0, 7)}`);
+    console.log(`${skills.length + devinSkills.length} skills, ${wrapped} SKILL.md files with the adapter line, upstream ${sha.slice(0, 7)}`);
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });

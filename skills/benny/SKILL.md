@@ -1,0 +1,48 @@
+---
+name: benny
+description: Triage the unhandled Slack issue reports in the configured channel, then reproduce and fix confirmed bugs, in this session. Runs once when started and exits. Use for /benny, "run benny", or "check the bug channel".
+---
+
+# Benny
+
+Read [the Devin adapter](../../docs/harness/devin.md) and [Benny in Devin](../../docs/harness/devin-benny.md) before anything else. They map Benny's Cursor Automation wording to this session.
+
+This skill is the only entry to Benny in Devin. It reads the source channel once, handles the reports the user picks, and stops. Do not schedule a later run, poll, or wait for new reports.
+
+## 1. Load the configuration
+
+Read `.devin/benny/configuration.yaml` in the workspace, or `~/.config/benny/configuration.yaml` when that is absent. The shape is [`configuration.example.yaml`](../../automations/benny/templates/configuration.example.yaml).
+
+If no file exists, do not post anything. Tell the user to set Benny up, point them at the Setup table in Benny in Devin and at [`setup-benny`](../../automations/benny/skills/setup-benny/SKILL.md), and stop.
+
+## 2. Check the Slack tools
+
+Read the schemas of the session's Slack tools. The run needs a tool that reads a channel, one that reads a thread, and one that sends a message with a thread timestamp. If any is missing, report which and stop with no writes.
+
+Read the Slack user id the tools post as. If it differs from `slack.triage_identity_user_id`, stop with no writes.
+
+## 3. List the unhandled reports
+
+Read the top-level messages of `slack.source_channel_id` from the last seven days, or the range the user gave. Leave out join, leave and other system messages.
+
+For each message with replies, read the thread. A report is handled when the thread holds a verdict, as Benny in Devin defines one. Every other top-level message is unhandled.
+
+Read only. Post nothing in this step.
+
+## 4. Let the user pick
+
+Show the unhandled reports as a table with the time, the author, the first line and the link. Ask which to handle: all, some, or none. When you cannot ask, or the user picks none, stop here with the table as the report.
+
+## 5. Handle each picked report, one at a time
+
+Do not run two reports in parallel. For each one:
+
+1. Take its channel id and message timestamp as the trigger.
+2. Read [`triage-issue-reports`](../../automations/benny/skills/triage-issue-reports/SKILL.md) and follow it to its single verdict.
+3. If the verdict's marker is `bug` or `performance`, read [`reproduce-and-fix-issues`](../../automations/benny/skills/reproduce-and-fix-issues/SKILL.md) and follow it for the same report. Otherwise go to the next report.
+
+A report that stops fail-closed does not stop the run. Record why and go to the next one.
+
+## 6. Report and stop
+
+End with one table: each report's link, its verdict, the repro outcome, and the tracker issue and draft pull request when they exist. List every step that an adapter row skipped and every report that stopped, with the reason.
