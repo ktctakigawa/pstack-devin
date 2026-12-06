@@ -35,7 +35,7 @@ So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads 
 | Topic | In Devin |
 | --- | --- |
 | Surface | Devin Local, which is the CLI and Devin Desktop. Devin Cloud sessions are untested, so the plugin loads in Local only. |
-| Models | Every role runs on the parent session's model. Nothing in the plugin pins a model. `/pstack:setup-pstack` can pin a model per role. |
+| Models | Write-capable roles run on the parent session's model. Read-only (`subagent_explore`) roles run on Devin's default subagent model. Nothing in the plugin pins a model. `/pstack:setup-pstack` can pin a model per role. |
 | Model diversity | A review panel on one model has no model diversity, and the skills say so in their report. A cross-vendor judge needs a role you pinned to another vendor's model. |
 | Parallel writers | Devin does not isolate a subagent's checkout. Each writer gets its own Git worktree. |
 | History | `devin --export <path>` records a run. Devin has no transcript folder. |

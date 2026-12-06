@@ -204,7 +204,7 @@ try {
       const text = files.get(path).bytes.toString("utf8");
       if (wrap) files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${line}\n\n`));
     }
-    // Devin subagents run on the parent's model unless a profile pins one, so agent files carry no model pin.
+    // A plugin agent file without `model:` runs on Devin's default subagent model, so the plugin pins no model.
     for (const [path, entry] of files) {
       if (!path.startsWith(`${AGENTS_DIR}/`) || !path.endsWith(".md")) continue;
       const text = entry.bytes.toString("utf8");

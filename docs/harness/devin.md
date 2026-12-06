@@ -9,7 +9,7 @@ This port covers Devin Local, which is the CLI and Devin Desktop. Devin Cloud se
 | Cursor | Devin |
 | --- | --- |
 | `Task` | `run_subagent`. It takes a profile, never a model name. Read the result with `read_subagent`. |
-| `AskQuestion` | `ask_user_question`. A subagent and a `-p` run do not have it, so a subagent reports the question to its parent and a `-p` run asks in plain text. |
+| `AskQuestion` | `ask_user_question`. A subagent does not have it, so a subagent reports the question to its parent. A `-p` run has the tool, but a call returns `Tool execution was rejected: User canceled the question` without asking anyone, so a `-p` run asks in plain text. |
 | Open a todolist, or copy steps into the todolist tool | `todo_write`. |
 | Run another pstack skill (`/name` or "the **name** skill") | Read `<pstack>/skills/<name>/SKILL.md` and follow it. When you tell the user to type it, write `/pstack:<name>`. |
 | `Grep`, `Glob` | The session's search tools, or `rg` in the shell when the session has none. |
@@ -21,7 +21,7 @@ This port covers Devin Local, which is the CLI and Devin Desktop. Devin Cloud se
 | `subagent_type: generalPurpose` | Profile `subagent_general`. It runs on the parent's model. |
 | `poteto-agent`, `comment-sicko` | Profile `subagent_general`, unless the role has a line in the model file. See Models. Open the brief with `Read <pstack>/agents/<name>.md and follow it as your operating instructions.` and give the absolute path. |
 | The `model:` line in `poteto-agent`'s file | This tree removes it. Nothing in the plugin pins a model. |
-| `readonly: true` | Profile `subagent_explore`. When the work needs a tool that profile lacks, use `subagent_general`, say "do not edit files" in the brief, and check `git status` afterward. |
+| `readonly: true` | Profile `subagent_explore`. It runs on Devin's default subagent model, not the parent's. Devin documents its tools as read-only codebase tools plus web search, with no file edits and no URL fetch. When the work needs a tool `subagent_explore` lacks, or the role must run on the parent's model, use `subagent_general`, say "do not edit files" in the brief, and check `git status` afterward. When the role must run on a pinned model, use that profile, say "do not edit files" in the brief, and check `git status` afterward. |
 | `readonly: false` | Profile `subagent_general`. |
 | `environment: "cloud"` | A Local background subagent in its own Git worktree. Devin does not isolate a subagent's checkout, so create the worktree first and name its path and base commit in the brief. When you cannot create one, run the writers one after another and say so. |
 | `environment: "local"` | Omit. |
@@ -34,7 +34,7 @@ This port covers Devin Local, which is the CLI and Devin Desktop. Devin Cloud se
 
 ## Models
 
-Every role runs on the parent's model by default. A skill's model slug is a Cursor default, so it never selects a model here.
+`subagent_general` runs on the parent's model. `subagent_explore` and a profile without `model:` run on Devin's default subagent model. That model is the server router, or `agent.subagent_model` in `~/.config/devin/config.json` when set. A skill's model slug is a Cursor default, so it never selects a model here.
 
 | Cursor | Devin |
 | --- | --- |
@@ -43,7 +43,8 @@ Every role runs on the parent's model by default. A skill's model slug is a Curs
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.config/devin/pstack-models.md`. Devin does not load it, so read it when a skill resolves a role. Each value is a Devin profile name, `inherit-parent`, or `auto`. If the file or the role's line is missing, use `subagent_general`. |
 | Raising or lowering a role's reasoning level for the job | Drop it. A profile fixes its model. |
 | "If the Task tool rejects a slug" | Devin does not reject a model it does not know. The subagent runs on another model and reports nothing. So `/pstack:setup-pstack` checks each model against the catalog before it writes a profile. Name a subagent's model in a report only when its profile pins a model that the catalog lists. |
-| A panel, such as `arena runners` or `interrogate reviewers` | One subagent per list entry. With no model file, every seat runs on the parent's model. Say in the report that the panel had no model diversity. |
+| A `readonly: true` spawn whose role resolves to a model through a model-file line or the cross-vendor judge | The model mapping wins. Use that profile, or `subagent_general` for the parent's model. Say "do not edit files" in the brief. Never use `subagent_explore`. |
+| A panel, such as `arena runners` or `interrogate reviewers` | One subagent per list entry. With no model file, every seat uses `subagent_general` and runs on the parent's model. Say in the report that the panel had no model diversity. |
 | A judge or second opinion on another vendor's model | Use a profile from the model file whose pinned model comes from another vendor than the parent's. With none, write `Skipped in Devin: cross-vendor judge. No profile pins another vendor's model.` and do not count the judgment as done. |
 
 ## setup-pstack
@@ -75,7 +76,7 @@ Pick the source by what the skill needs. Read only this workspace's sessions.
 | --- | --- |
 | The current run, for an audit or an evaluation | The session started with `devin --export <path>`. The CLI writes the conversation to that path in ATIF after each turn. A session started without the flag has no export. Always pass a path. |
 | One earlier session | Use the native session view or a user-supplied export first. When the original working directory is known, run `devin list --format json` there to find the session id. Otherwise use the interactive `devin --resume` picker, which lists all sessions. An export is written only after a turn completes; resuming alone does not create one. Do not add a turn only to create an export unless the user authorizes that write. If no usable history or export exists, report the trail as unavailable. |
-| Many earlier sessions, in `recall` and `automate-me` only | Devin has no bulk export. Open `sessions.db` in the CLI data directory read-only, which is `~/.local/share/devin/cli/` unless `XDG_DATA_HOME` is set, and read only sessions whose working directory is this workspace. Its schema is internal and changes between versions. If you cannot read it, report that the history is unavailable. |
+| Many earlier sessions, in `recall` and `automate-me` only | Devin has no bulk export. Open `sessions.db` in the CLI data directory read-only. The directory is `$XDG_DATA_HOME/devin/cli/` when `XDG_DATA_HOME` is set and `~/.local/share/devin/cli/` otherwise. Read only sessions whose working directory is this workspace. Its schema is internal and changes between versions. If you cannot read it, report that the history is unavailable. |
 
 An export of the parent does not hold a subagent's tool calls. When a subagent's record is missing, mark its operations `UNVERIFIED`. A summary or a memory note never proves that a tool ran. pstack does not create, store, or sync memory.
 
