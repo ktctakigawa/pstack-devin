@@ -13,6 +13,8 @@ This skill is the only entry to Benny in Devin. It reads the source channel once
 
 Read `.devin/benny/configuration.yaml` in the workspace, or `~/.config/benny/configuration.yaml` when that is absent. The shape is [`configuration.example.yaml`](../../automations/benny/templates/configuration.example.yaml).
 
+Compare the workspace's `origin` remote with `repository.url`. If they name different repositories, stop with no writes and tell the user to start the session in a checkout of the configured repository.
+
 If no file exists, do not post anything. Tell the user to set Benny up, point them at the Setup table in Benny in Devin and at [`setup-benny`](../../automations/benny/skills/setup-benny/SKILL.md), and stop.
 
 ## 2. Check the Slack tools
@@ -27,11 +29,13 @@ Read the top-level messages of `slack.source_channel_id` from the last seven day
 
 For each message with replies, read the thread. A report is handled when the thread holds a verdict, as Benny in Devin defines one. Every other top-level message is unhandled.
 
+A handled report needs a second look when someone other than the triage identity replied after its latest verdict. List those apart from the unhandled ones.
+
 Read only. Post nothing in this step.
 
 ## 4. Let the user pick
 
-Show the unhandled reports as a table with the time, the author, the first line and the link. Ask which to handle: all, some, or none. When you cannot ask, or the user picks none, stop here with the table as the report.
+Show the unhandled reports as a table with the time, the author, the first line and the link. Show the reports that need a second look in their own table, with the earlier verdict. Ask which to handle: all, some, or none. When you cannot ask, or the user picks none, stop here with the table as the report.
 
 ## 5. Handle each picked report, one at a time
 
