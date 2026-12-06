@@ -11,7 +11,7 @@
 | Kind | Paths | Rule |
 | --- | --- | --- |
 | Generated | `skills/`, `agents/`, `docs/guide/`, `automations/benny/`, `.devin-plugin/plugin.json`, `UPSTREAM` | Never edit by hand. Regenerate. |
-| Written for Devin | `docs/harness/devin.md`, `docs/harness/devin-benny.md`, `devin/skills/`, `README.md`, `docs/other-*.md`, `scripts/`, `.github/` | Edit in a pull request to `main`. |
+| Written for Devin | `docs/harness/devin.md`, `docs/harness/devin-benny.md`, `devin/skills/`, `README.md`, `docs/devin-port.md`, `scripts/`, `.github/` | Edit in a pull request to `main`. |
 
 ## The generator
 
