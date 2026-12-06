@@ -86,6 +86,7 @@ When a step needs one of these, put one line in your reply, `Skipped in Devin: <
 | Cursor | Devin |
 | --- | --- |
 | Cursor Automations: routines, `update_state` routine calls, `api2.cursor.sh/automations` webhooks, routine wakes, and `SendToUser` secret requests | Skip with the line. |
+| The Benny automation pack in `automations/benny/` | Not skipped. `/pstack:benny` runs it once in this session. Read [Benny in Devin](devin-benny.md) for its mappings. |
 | Bugbot | Bugbot and Devin Review comments on a GitHub PR are ordinary review threads, so triage them with the forge command that the step gives. Skip a step that starts, waits for, or configures a review bot when the PR has no check or comment from it. |
 | Cursor cloud agents | `environment: "cloud"` maps to a worktree, as in Subagent fields. Skip a step that needs the cloud agent itself, such as its dashboard status or its own machine. |
 | A built-in PR tool | Use the forge command that the step gives, such as `gh pr create`. That is not a skip, so write no line. |
