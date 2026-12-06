@@ -22,7 +22,7 @@ This port covers Devin Local, which is the CLI and Devin Desktop. Devin Cloud se
 | `poteto-agent`, `comment-sicko` | Resolve the role through Models and pass the absolute paths to this adapter and `<pstack>/agents/<name>.md`. Tell the subagent to read the adapter first, then follow the agent file. A direct choice of `pstack:poteto-agent` or `pstack:comment-sicko` uses that custom profile's default model and tools. These profiles also carry their own adapter lookup instructions. |
 | Cursor agent frontmatter `model`, `is_background`, `readonly` | The generator strips these fields from the bundled briefs. Select the role's model via its Devin profile, pass background execution in the spawn call, and use the read-only selection below. A user-created Devin profile may use the supported `model:` and `allowed-tools:` fields. |
 | `readonly: true` | Use the read-only selection below. |
-| `readonly: false` | Profile `subagent_general`. |
+| `readonly: false` | Resolve the role in Models, falling back to `subagent_general` when no model is configured. |
 | `environment: "cloud"` | A Local background subagent in its own Git worktree. Devin does not isolate a subagent's checkout, so create the worktree first and name its path and base commit in the brief. When you cannot create one, run the writers one after another and say so. |
 | `environment: "local"` | Omit. |
 | `cloud_base_branch: <b>` | Create the worktree from `<b>`. |
