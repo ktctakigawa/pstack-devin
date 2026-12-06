@@ -44,7 +44,7 @@ Change the adapter, not a skill. A fix that belongs in the skill text for every 
 
 Devin registers each file in `agents/` as a profile, so `pstack:poteto-agent` and `pstack:comment-sicko` appear in the profile list. The adapter sends both roles to `subagent_general`, which runs on the parent's model. A session that picks the `pstack:` profile runs on Devin's default subagent model and reads that file without the adapter.
 
-Devin ignores the `disable-model-invocation` and `paths` keys in a skill's frontmatter, so it can load a skill that Cursor loads only on the user's command.
+Devin honors `disable-model-invocation`, so a skill with that key stays out of the model's catalog and runs only as `/pstack:<name>`. Devin has no skill equivalent of `paths`, so `typescript-best-practices` loads only on command.
 
 ## Verification
 
