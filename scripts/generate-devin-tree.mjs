@@ -24,38 +24,9 @@ const COMMAND = "node scripts/generate-devin-tree.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
 
-const TERMS = [
-  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call)/ },
-  { key: "`AskQuestion`", re: /AskQuestion/ },
-  { key: "todolist", re: /\btodo ?list\b/i },
-  { key: "generalPurpose", re: /generalPurpose/ },
-  { key: "poteto-agent", re: /poteto-agent/ },
-  { key: "comment-sicko", re: /comment-sicko/ },
-  { key: "`readonly: true`", re: /readonly: (true|false)|readonly\/Ask/ },
-  { key: "`environment: \"cloud\"`", re: /environment: "(cloud|local)"/ },
-  { key: "cloud_base_branch", re: /cloud_base_branch/ },
-  { key: "`run_in_background: true`", re: /run_in_background/ },
-  { key: "`resume`", re: /`resume`/ },
-  { key: "`file_attachments`", re: /file_attachments/ },
-  { key: "claude-", re: /\bclaude-[a-z]+-\d/ },
-  { key: "grok-", re: /\bgrok-\d/ },
-  { key: "gpt-", re: /\bgpt-\d/ },
-  { key: "gemini-", re: /\bgemini-\d/ },
-  { key: "inherit-parent", re: /inherit-parent/ },
-  { key: "pstack-models.mdc", re: /pstack-models\.mdc/ },
-  { key: ".cursor/skills/", re: /\.cursor\/skills/ },
-  { key: "~/.cursor/plugins/", re: /\.cursor\/plugins|\.cursor-plugin/ },
-  { key: ".cursor/rules/", re: /\.cursor\/rules|always-applied rule/ },
-  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/ },
-  { key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool/ },
-  { key: "`/loop`", re: /\/loop\b/ },
-  { key: "Custom Mode", re: /Custom Mode/ },
-  { key: "cursor-team-kit", re: /cursor-team-kit|control-ui|control-cli|\bdeslop\b/ },
-  { key: "`/create-skill`", re: /\/create-skill\b/ },
-];
-const ROUTE_KEY = "Run another pstack skill";
-// Devin acts on these SKILL.md frontmatter keys, so an upstream skill that sets one would change how Devin runs it.
+// Preserve upstream disable-model-invocation. Review other Devin runtime overrides before importing them.
 const LIVE_KEYS = ["model", "subagent", "agent", "allowed-tools", "permissions", "triggers"];
+const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function walk(dir) {
@@ -72,6 +43,11 @@ function file(path) {
 
 function git(...args) {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
+}
+
+function prependInstructions(text, instructions) {
+  return text.replace(/^(?:---\n[\s\S]*?\n---\n)?(?:\n*# [^\n]+\n)?\n*/, (prefix) =>
+    `${prefix.trimEnd()}${prefix ? "\n\n" : ""}${instructions}\n\n`);
 }
 
 const args = process.argv.slice(2);
@@ -111,32 +87,13 @@ try {
 
   const skills = readdirSync(join(pstack, SKILLS_DIR)).filter((name) => existsSync(join(pstack, SKILLS_DIR, name, "SKILL.md")));
 
-  function classify(skill) {
-    const dir = join(pstack, SKILLS_DIR, skill);
-    const others = skills.filter((name) => name !== skill).join("|");
-    const route = new RegExp(`the \\*\\*(?<bold>${others})\\*\\* skill|\`/(?<command>${others})\``, "g");
-    const linksToSkill = (line, name) => line.includes(`(../${name}/`);
-    const namesBareSkill = (line) =>
-      [...line.matchAll(route)].some(({ groups }) => !linksToSkill(line, groups.bold ?? groups.command));
-    const usesCursorNames = new Set();
-    for (const path of walk(dir).filter((path) => path.endsWith(".md"))) {
-      const text = readFileSync(path, "utf8");
-      for (const term of TERMS) if (term.re.test(text)) usesCursorNames.add(term.key);
-      if (text.split("\n").some(namesBareSkill)) usesCursorNames.add(ROUTE_KEY);
-    }
-    const text = readFileSync(join(dir, "SKILL.md"), "utf8");
-    const wrap = usesCursorNames.size > 0 && /^# /m.test(text);
-    return { usesCursorNames, wrap };
-  }
-
-  const classes = new Map(skills.map((skill) => [skill, classify(skill)]));
   const problems = [];
-  const users = new Map();
-  for (const [skill, { usesCursorNames, wrap }] of classes) {
-    if (usesCursorNames.size > 0 && !wrap) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
-    for (const key of usesCursorNames) users.set(key, [...(users.get(key) ?? []), skill]);
+  for (const path of [ADAPTER, BENNY_ADAPTER]) {
+    if (!existsSync(join(ROOT, path))) problems.push(`${path} is missing`);
+  }
+  for (const skill of skills) {
     // Devin runs a skill by its folder name and lists it by its frontmatter `name`, so the two must match. The Agent Skills spec limits both to SKILL_NAME.
-    const frontmatter = readFileSync(join(pstack, SKILLS_DIR, skill, "SKILL.md"), "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+    const frontmatter = readFileSync(join(pstack, SKILLS_DIR, skill, "SKILL.md"), "utf8").match(FRONTMATTER)?.[1] ?? "";
     for (const key of LIVE_KEYS) {
       if (new RegExp(`^${key}:`, "m").test(frontmatter)) problems.push(`skills/${skill}/SKILL.md sets frontmatter \`${key}\`, which changes how Devin runs the skill`);
     }
@@ -144,23 +101,15 @@ try {
     if (name !== skill) problems.push(`skills/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
     if (!SKILL_NAME.test(skill) || skill.length > 64) problems.push(`skills/${skill} is not lowercase words joined by hyphens, at most 64 characters`);
   }
-  const adapter = readFileSync(join(ROOT, ADAPTER), "utf8");
-  for (const [key, using] of users) {
-    if (!adapter.includes(key)) problems.push(`Devin adapter has no row for ${key}, used by ${using.join(", ")}`);
-  }
   const devinSkills = existsSync(join(ROOT, DEVIN_SKILLS_DIR)) ? readdirSync(join(ROOT, DEVIN_SKILLS_DIR)).filter((name) => existsSync(join(ROOT, DEVIN_SKILLS_DIR, name, "SKILL.md"))) : [];
   for (const skill of devinSkills) {
     if (skills.includes(skill)) problems.push(`${DEVIN_SKILLS_DIR}/${skill} has the name of an upstream skill`);
     const name = readFileSync(join(ROOT, DEVIN_SKILLS_DIR, skill, "SKILL.md"), "utf8").match(/^---\n[\s\S]*?^name:(.*)$/m)?.[1].trim();
     if (name !== skill) problems.push(`${DEVIN_SKILLS_DIR}/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
   }
-  // Benny's entry files are not slash skills, so each needs a title for the line that sends Devin to the Benny adapter.
   const bennyEntries = walk(join(pstack, BENNY_DIR))
     .map((path) => relative(pstack, path))
     .filter((path) => path.endsWith("/SKILL.md") || path === `${BENNY_DIR}/FOR_AGENTS.md`);
-  for (const path of bennyEntries) {
-    if (!/^# /m.test(readFileSync(join(pstack, path), "utf8"))) problems.push(`${path} has no H1 for the Benny adapter line`);
-  }
   for (const problem of problems) console.log(`FAIL ${problem}`);
   if (problems.length > 0) process.exit(1);
 
@@ -194,21 +143,35 @@ try {
         `In Devin, read [the Devin adapter](${up}${ADAPTER}) and [Benny in Devin](${up}${BENNY_ADAPTER}) before you follow this file. ` +
         "They map its Cursor Automation steps to a Devin session.";
       const text = files.get(path).bytes.toString("utf8");
-      files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${bennyLine}\n\n`));
+      files.get(path).bytes = Buffer.from(prependInstructions(text, bennyLine));
     }
     const line =
       `In Devin, read [the Devin adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
       "It maps the Cursor names in pstack skills to Devin.";
-    for (const [skill, { wrap }] of classes) {
+    for (const skill of skills) {
       const path = `skills/${skill}/SKILL.md`;
       const text = files.get(path).bytes.toString("utf8");
-      if (wrap) files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${line}\n\n`));
+      const bennyHelp = skill === "poteto-help"
+        ? "\n\nFor Benny help, read [Benny in Devin](../../docs/harness/devin-benny.md). Offer `/pstack:benny` or an explicit request such as \"run benny\". Follow the Benny entry skill only when the user asks to run it."
+        : "";
+      files.get(path).bytes = Buffer.from(prependInstructions(text, line + bennyHelp));
     }
-    // A plugin agent file without `model:` runs on Devin's default subagent model, so the plugin pins no model.
     for (const [path, entry] of files) {
       if (!path.startsWith(`${AGENTS_DIR}/`) || !path.endsWith(".md")) continue;
-      const text = entry.bytes.toString("utf8");
-      entry.bytes = Buffer.from(text.replace(/^---\n[\s\S]*?\n---/, (block) => block.replace(/^model:.*\n/gm, "")));
+      let text = entry.bytes.toString("utf8").replace(FRONTMATTER, (_block, fields) =>
+        `---\n${fields.replace(/^(model|is_background|readonly):.*(?:\n|$)/gm, "").trimEnd()}\n---\n`);
+      if (path === `${AGENTS_DIR}/poteto-agent.md`) {
+        const cursorLookup = /Read the `poteto-mode` skill's `SKILL\.md` in full[^\n]+?(?= Navigate to a leaf)/;
+        if (!cursorLookup.test(text)) throw new Error(`${path}: review the upstream skill lookup before regenerating`);
+        text = text
+          .replace(/^description:.*$/m, "description: Poteto-mode delegate for code-writing and helper tasks. Start fresh for new tasks and resume only as directed by poteto-mode. Reads the Devin adapter and the full poteto-mode skill first.")
+          .replace(cursorLookup, "Read `skills/poteto-mode/SKILL.md` in full from that pstack root, including its inline Principles index.");
+      }
+      const agentLine =
+        `Before doing the task, read [the Devin adapter](../${ADAPTER}). Start from the absolute adapter or agent file path in your brief, or use this profile's source path if Devin shows it. ` +
+        "If neither is available, use the source path of an installed `pstack:` skill from Devin's catalog or its `base_dir` from `devin skills list --trigger user --json` to locate the pstack root. " +
+        "If you cannot locate the adapter, report the missing path to the parent or user. After reading it, follow its skill routing table and open any referenced `SKILL.md` directly.";
+      entry.bytes = Buffer.from(prependInstructions(text, agentLine));
     }
     const plugin = JSON.parse(readFileSync(join(pstack, "plugin.json"), "utf8"));
     const manifest = {
@@ -285,8 +248,7 @@ try {
       writeFileSync(join(ROOT, path), bytes);
       chmodSync(join(ROOT, path), executable ? 0o755 : 0o644);
     }
-    const wrapped = [...classes.values()].filter(({ wrap }) => wrap).length;
-    console.log(`${skills.length + devinSkills.length} skills, ${wrapped} SKILL.md files with the adapter line, upstream ${sha.slice(0, 7)}`);
+    console.log(`${skills.length + devinSkills.length} skills, ${skills.length} upstream skills with the adapter line, upstream ${sha.slice(0, 7)}`);
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });

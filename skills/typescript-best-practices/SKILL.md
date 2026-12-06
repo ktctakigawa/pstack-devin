@@ -7,6 +7,8 @@ disable-model-invocation: true
 
 # TypeScript best practices
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 Apply the **type-system-discipline** principle skill first.
 
 | Rule | Summary |

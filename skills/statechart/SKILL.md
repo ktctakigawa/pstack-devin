@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Statechart
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 Draw how a TLA+ system moves between states or how a Lean 4 proof works, in the operator's words.
 
 ## Run
