@@ -26,7 +26,7 @@ Installing the plugin does not activate poteto-mode. An invoked skill stays in t
 
 ## How the port works
 
-The skills, the agents and the guide are generated from Cursor's pstack and keep its text. Each skill that uses a Cursor name starts with one added line that sends Devin to the [Devin adapter](docs/harness/devin.md). The adapter maps every Cursor name to Devin: tools, subagent fields, models, paths, history and Cursor-only features. Upstream uses the same method for Claude Code.
+The skills, agents and guide are generated from Cursor's pstack. Each imported skill and agent points to the [Devin adapter](docs/harness/devin.md) before the workflow begins. The adapter covers tools, subagent fields, models, paths, history and Cursor-only features.
 
 So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads those through the adapter.
 
@@ -35,10 +35,10 @@ So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads 
 | Topic | In Devin |
 | --- | --- |
 | Surface | Devin Local, which is the CLI and Devin Desktop. Devin Cloud sessions are untested, so the plugin loads in Local only. |
-| Models | Write-capable roles run on the parent session's model. Read-only (`subagent_explore`) roles run on Devin's default subagent model. Nothing in the plugin pins a model. `/pstack:setup-pstack` can pin a model per role. |
+| Models | `subagent_general` uses the parent model. `subagent_explore` and a custom profile without a model pin use Devin's default subagent model. `/pstack:setup-pstack` can configure a pinned profile per role. |
 | Model diversity | A review panel on one model has no model diversity, and the skills say so in their report. A cross-vendor judge needs a role you pinned to another vendor's model. |
 | Parallel writers | Devin does not isolate a subagent's checkout. Each writer gets its own Git worktree. |
-| History | `devin --export <path>` records a run. Devin has no transcript folder. |
+| History | Prefer Devin's workspace-scoped session view or an existing export. `devin --export <path>` writes each completed turn. The CLI may store sessions in SQLite or files, depending on its configuration. |
 | Continued runs | You start a long run with `/goal`. Devin has no timer, so interval checks are skipped. |
 | Cursor-only features | Cursor Automations, webhook dashboards and `cursor-team-kit` are skipped with a one-line note. |
 | Benny | Cursor runs Benny as two cloud automations. Here `/pstack:benny` runs it once in your session, on the Slack reports you pick. See [Benny](#benny). |
@@ -54,6 +54,8 @@ Benny triages Slack issue reports, then reproduces and fixes confirmed bugs. Ups
 ```
 
 It reads the configured channel once, lists the reports that have no Benny verdict yet, and handles the ones you pick. Nothing runs between sessions. The [Benny adapter](docs/harness/devin-benny.md) lists every difference from upstream.
+
+You can also explicitly ask to "run benny". For a help question, Benny explains the workflow without reading the channel.
 
 You provide a Slack connection in your Devin session, such as the Slack MCP server, and a configuration in `.devin/benny/`. Replies are posted as the Slack user you signed in with. The plugin ships no Slack connection.
 
