@@ -74,7 +74,7 @@ Pick the source by what the skill needs. Read only this workspace's sessions.
 | Need | Source |
 | --- | --- |
 | The current run, for an audit or an evaluation | The session started with `devin --export <path>`. The CLI writes the conversation to that path in ATIF after each turn. A session started without the flag has no export. Always pass a path. |
-| One earlier session | Find its id with `devin list --format json`, then run `devin --resume <id> --export <path>`. The export holds the earlier turns too. Resuming adds one turn to that session. |
+| One earlier session | Use the native session view or a user-supplied export first. When the original working directory is known, run `devin list --format json` there to find the session id. Otherwise use the interactive `devin --resume` picker, which lists all sessions. An export is written only after a turn completes; resuming alone does not create one. Do not add a turn only to create an export unless the user authorizes that write. If no usable history or export exists, report the trail as unavailable. |
 | Many earlier sessions, in `recall` and `automate-me` only | Devin has no bulk export. Open `sessions.db` in the CLI data directory read-only, which is `~/.local/share/devin/cli/` unless `XDG_DATA_HOME` is set, and read only sessions whose working directory is this workspace. Its schema is internal and changes between versions. If you cannot read it, report that the history is unavailable. |
 
 An export of the parent does not hold a subagent's tool calls. When a subagent's record is missing, mark its operations `UNVERIFIED`. A summary or a memory note never proves that a tool ran. pstack does not create, store, or sync memory.
