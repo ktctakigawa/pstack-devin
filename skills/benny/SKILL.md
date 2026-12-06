@@ -35,7 +35,9 @@ Read only. Post nothing in this step.
 
 ## 4. Let the user pick
 
-Show the unhandled reports as a table with the time, the author, the first line and the link. Show the reports that need a second look in their own table, with the earlier verdict. Ask which to handle: all, some, or none. When you cannot ask, or the user picks none, stop here with the table as the report.
+Show the unhandled reports as a table with the time, the author, the first line and the link. Show the reports that need a second look in their own table, with the earlier verdict. State the range you read. A report posted before it is not listed, even when its thread has a new reply, so offer to read a wider range.
+
+Ask which to handle: all, some, or none. When you cannot ask, or the user picks none, stop here with the table as the report.
 
 ## 5. Handle each picked report, one at a time
 
