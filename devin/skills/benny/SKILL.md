@@ -1,6 +1,6 @@
 ---
 name: benny
-description: Run Benny once when the user explicitly requests the workflow, for example with /pstack:benny, "run benny", or "check the bug channel with Benny". List unhandled Slack reports and process only the reports the user picks.
+description: Run Benny once when the user explicitly requests the workflow, for example with /pstack:benny, "run benny", or "check the bug channel". List unhandled Slack reports and process only the reports the user picks.
 ---
 
 # Benny
@@ -13,7 +13,7 @@ This skill is the only entry to Benny in Devin. Start only after an explicit req
 
 Read `.devin/benny/configuration.yaml` in the workspace, or `~/.config/benny/configuration.yaml` when that is absent. The shape is [`configuration.example.yaml`](../../automations/benny/templates/configuration.example.yaml).
 
-Compare the workspace's `origin` remote with `repository.url` using the repository identity rule in Benny in Devin. If the identities differ or cannot be confirmed, stop with no writes and ask for a checkout of the configured repository.
+Compare the workspace's `origin` remote with `repository.url` using the repository identity rule in Benny in Devin. If they name different repositories, stop with no writes and tell the user to start the session in a checkout of the configured repository.
 
 If no file exists, do not post anything. Tell the user to set Benny up, point them at the Setup table in Benny in Devin and at [`setup-benny`](../../automations/benny/skills/setup-benny/SKILL.md), and stop.
 

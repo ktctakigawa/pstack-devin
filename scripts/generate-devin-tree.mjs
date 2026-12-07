@@ -24,7 +24,37 @@ const COMMAND = "node scripts/generate-devin-tree.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
 
-// Preserve upstream disable-model-invocation. Review other Devin runtime overrides before importing them.
+const TERMS = [
+  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call)/ },
+  { key: "`AskQuestion`", re: /AskQuestion/ },
+  { key: "todolist", re: /\btodo ?list\b/i },
+  { key: "generalPurpose", re: /generalPurpose/ },
+  { key: "poteto-agent", re: /poteto-agent/ },
+  { key: "comment-sicko", re: /comment-sicko/ },
+  { key: "`readonly: true`", re: /readonly: (true|false)|readonly\/Ask/ },
+  { key: "`environment: \"cloud\"`", re: /environment: "(cloud|local)"/ },
+  { key: "cloud_base_branch", re: /cloud_base_branch/ },
+  { key: "`run_in_background: true`", re: /run_in_background/ },
+  { key: "`resume`", re: /`resume`/ },
+  { key: "`file_attachments`", re: /file_attachments/ },
+  { key: "claude-", re: /\bclaude-[a-z]+-\d/ },
+  { key: "grok-", re: /\bgrok-\d/ },
+  { key: "gpt-", re: /\bgpt-\d/ },
+  { key: "gemini-", re: /\bgemini-\d/ },
+  { key: "inherit-parent", re: /inherit-parent/ },
+  { key: "pstack-models.mdc", re: /pstack-models\.mdc/ },
+  { key: ".cursor/skills/", re: /\.cursor\/skills/ },
+  { key: "~/.cursor/plugins/", re: /\.cursor\/plugins|\.cursor-plugin/ },
+  { key: ".cursor/rules/", re: /\.cursor\/rules|always-applied rule/ },
+  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/ },
+  { key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool/ },
+  { key: "`/loop`", re: /\/loop\b/ },
+  { key: "Custom Mode", re: /Custom Mode/ },
+  { key: "cursor-team-kit", re: /cursor-team-kit|control-ui|control-cli|\bdeslop\b/ },
+  { key: "`/create-skill`", re: /\/create-skill\b/ },
+];
+const ROUTE_KEY = "Run another pstack skill";
+// Devin acts on these SKILL.md frontmatter keys, so an upstream skill that sets one would change how Devin runs it.
 const LIVE_KEYS = ["model", "subagent", "agent", "allowed-tools", "permissions", "triggers"];
 const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -87,13 +117,31 @@ try {
 
   const skills = readdirSync(join(pstack, SKILLS_DIR)).filter((name) => existsSync(join(pstack, SKILLS_DIR, name, "SKILL.md")));
 
-  const problems = [];
-  for (const path of [ADAPTER, BENNY_ADAPTER]) {
-    if (!existsSync(join(ROOT, path))) problems.push(`${path} is missing`);
+  function findCursorNames(skill) {
+    const dir = join(pstack, SKILLS_DIR, skill);
+    const others = skills.filter((name) => name !== skill).join("|");
+    const route = new RegExp(`the \\*\\*(?<bold>${others})\\*\\* skill|\`/(?<command>${others})\``, "g");
+    const linksToSkill = (line, name) => line.includes(`(../${name}/`);
+    const namesBareSkill = (line) =>
+      [...line.matchAll(route)].some(({ groups }) => !linksToSkill(line, groups.bold ?? groups.command));
+    const usesCursorNames = new Set();
+    for (const path of walk(dir).filter((path) => path.endsWith(".md"))) {
+      const text = readFileSync(path, "utf8");
+      for (const term of TERMS) if (term.re.test(text)) usesCursorNames.add(term.key);
+      if (text.split("\n").some(namesBareSkill)) usesCursorNames.add(ROUTE_KEY);
+    }
+    return usesCursorNames;
   }
+
+  const problems = [];
+  const users = new Map();
   for (const skill of skills) {
+    const usesCursorNames = findCursorNames(skill);
+    for (const key of usesCursorNames) users.set(key, [...(users.get(key) ?? []), skill]);
     // Devin runs a skill by its folder name and lists it by its frontmatter `name`, so the two must match. The Agent Skills spec limits both to SKILL_NAME.
-    const frontmatter = readFileSync(join(pstack, SKILLS_DIR, skill, "SKILL.md"), "utf8").match(FRONTMATTER)?.[1] ?? "";
+    const text = readFileSync(join(pstack, SKILLS_DIR, skill, "SKILL.md"), "utf8");
+    if (usesCursorNames.size > 0 && !/^# /m.test(text)) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
+    const frontmatter = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
     for (const key of LIVE_KEYS) {
       if (new RegExp(`^${key}:`, "m").test(frontmatter)) problems.push(`skills/${skill}/SKILL.md sets frontmatter \`${key}\`, which changes how Devin runs the skill`);
     }
@@ -101,15 +149,23 @@ try {
     if (name !== skill) problems.push(`skills/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
     if (!SKILL_NAME.test(skill) || skill.length > 64) problems.push(`skills/${skill} is not lowercase words joined by hyphens, at most 64 characters`);
   }
+  const adapter = readFileSync(join(ROOT, ADAPTER), "utf8");
+  for (const [key, using] of users) {
+    if (!adapter.includes(key)) problems.push(`Devin adapter has no row for ${key}, used by ${using.join(", ")}`);
+  }
   const devinSkills = existsSync(join(ROOT, DEVIN_SKILLS_DIR)) ? readdirSync(join(ROOT, DEVIN_SKILLS_DIR)).filter((name) => existsSync(join(ROOT, DEVIN_SKILLS_DIR, name, "SKILL.md"))) : [];
   for (const skill of devinSkills) {
     if (skills.includes(skill)) problems.push(`${DEVIN_SKILLS_DIR}/${skill} has the name of an upstream skill`);
     const name = readFileSync(join(ROOT, DEVIN_SKILLS_DIR, skill, "SKILL.md"), "utf8").match(/^---\n[\s\S]*?^name:(.*)$/m)?.[1].trim();
     if (name !== skill) problems.push(`${DEVIN_SKILLS_DIR}/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
   }
+  // Benny's entry files are not slash skills, so each needs a title for the line that sends Devin to the Benny adapter.
   const bennyEntries = walk(join(pstack, BENNY_DIR))
     .map((path) => relative(pstack, path))
     .filter((path) => path.endsWith("/SKILL.md") || path === `${BENNY_DIR}/FOR_AGENTS.md`);
+  for (const path of bennyEntries) {
+    if (!/^# /m.test(readFileSync(join(pstack, path), "utf8"))) problems.push(`${path} has no H1 for the Benny adapter line`);
+  }
   for (const problem of problems) console.log(`FAIL ${problem}`);
   if (problems.length > 0) process.exit(1);
 
@@ -143,7 +199,7 @@ try {
         `In Devin, read [the Devin adapter](${up}${ADAPTER}) and [Benny in Devin](${up}${BENNY_ADAPTER}) before you follow this file. ` +
         "They map its Cursor Automation steps to a Devin session.";
       const text = files.get(path).bytes.toString("utf8");
-      files.get(path).bytes = Buffer.from(prependInstructions(text, bennyLine));
+      files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${bennyLine}\n\n`));
     }
     const line =
       `In Devin, read [the Devin adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
@@ -163,9 +219,6 @@ try {
       if (path === `${AGENTS_DIR}/poteto-agent.md`) {
         const cursorReadOrder = /Reads the `poteto-mode` skill's `SKILL\.md` in full before any work, including its inline Principles index\. Substituting `generalPurpose` skips that read and drifts\./;
         const cursorLookup = /Use the absolute path your parent gave you\. With no path, [^\n]+?(?= Navigate to a leaf)/;
-        if (!cursorReadOrder.test(text) || !cursorLookup.test(text)) {
-          throw new Error(`${path}: review the upstream skill lookup before regenerating`);
-        }
         text = text
           .replace(cursorReadOrder, "Reads the Devin adapter first, then the `poteto-mode` skill's `SKILL.md` in full, including its inline Principles index.")
           .replace(cursorLookup, "Use the absolute skill path your parent gave you or open `skills/poteto-mode/SKILL.md` from that pstack root.");

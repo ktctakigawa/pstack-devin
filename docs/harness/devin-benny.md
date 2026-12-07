@@ -2,7 +2,7 @@
 
 Benny's files are written for two Cursor Automations. In Devin Local, one session does both jobs when the user runs `/pstack:benny` or explicitly asks to run Benny in natural language, for example "run benny". Read [the Devin adapter](devin.md) first, then this file. Where the two disagree about a Benny file, this file wins. Benny's hard safety rules stay in force unless a row below changes one.
 
-Benny stays visible to the model so explicit natural-language requests can reach the entry skill. The skill checks the request before reading the channel. Mentions and help questions are answered without starting a run. When started, Benny reads the channel once, shows a read-only list, waits for the user to pick reports, and handles those reports before exiting.
+Benny stays visible to the model so explicit natural-language requests can reach the entry skill. The skill checks the request before reading the channel. Mentions and help questions are answered without starting a run. When started, Benny reads the channel once, shows a read-only list, waits for the user to pick reports, and handles those reports before exiting. Never build a scheduler, a watcher, a Devin Automation, or a sleep loop for it.
 
 Live Slack runs of this port are untested. A missing tool, action or config value stops the run with no Slack or tracker write.
 
@@ -65,7 +65,7 @@ Devin has no timer, and this run does not outlast its work.
 
 | Benny | Devin |
 | --- | --- |
-| Read-only workers that must not post to Slack | Use `subagent_explore` for codebase research. Keep Slack reads and shell steps in the coordinator. Check a worker's tool permissions before delegating and keep the step in the coordinator if the worker could post to Slack or its access is uncertain. |
+| Read-only workers that must not post to Slack | Use `subagent_explore` for codebase research, with Benny's line that forbids every Slack write in the brief. Keep Slack reads and shell steps in the coordinator. Check a worker's tool permissions before delegating and keep the step in the coordinator if the worker could post to Slack or its access is uncertain. |
 | A fix-phase code worker | The coordinator edits. |
 | `models.triage`, `models.reproduce`, `models.code`, `models.media_review` | Ignore. Roles follow the Devin adapter's Models section. |
 
@@ -77,4 +77,4 @@ Devin has no timer, and this run does not outlast its work.
 | `tracker.adapter_skill_name`, tracker MCP actions | The tracker tools this session has, or `gh issue` for GitHub Issues. With none, triage classifies and posts its verdict but creates and updates no issue, and says so. |
 | `control.skill_name`, a `cursor-team-kit` control skill | Drive the real interface with the session's tools, as the Devin adapter's `cursor-team-kit` row says. When no tool reaches the surface, the outcome is `Blocked`. |
 
-For repository identity, parse the host, full owner or namespace, and repository name from both URLs. Accept HTTPS, `ssh://`, and Git's `git@host:owner/repo.git` form. Ignore the transport and login, a trailing slash and a final `.git` suffix. Compare hosts case-insensitively and compare the owner and repository using the forge's case rules. For example, `https://github.com/team/app/` and `git@github.com:team/app.git` identify the same repository. A different host or owner is a different identity. If a remote uses an alias, confirm its target host before comparing. Stop before writes when the identity cannot be resolved.
+For repository identity, parse the host, full owner or namespace, and repository name from both URLs. Accept HTTPS, `ssh://`, and Git's `git@host:owner/repo.git` form. Ignore the transport and login, a trailing slash and a final `.git` suffix. Compare hosts case-insensitively and compare the owner and repository using the forge's case rules. For example, `https://github.com/team/app/` and `git@github.com:team/app.git` identify the same repository. A different host or owner is a different identity.

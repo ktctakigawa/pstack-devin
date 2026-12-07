@@ -26,7 +26,7 @@ Installing the plugin does not activate poteto-mode. An invoked skill stays in t
 
 ## How the port works
 
-The skills, agents and guide are generated from Cursor's pstack. Each imported skill and agent points to the [Devin adapter](docs/harness/devin.md) before the workflow begins. The adapter covers tools, subagent fields, models, paths, history and Cursor-only features.
+The skills, agents and guide are generated from Cursor's pstack. Each imported skill and agent points to the [Devin adapter](docs/harness/devin.md) before the workflow begins. The adapter covers tools, subagent fields, models, paths, history and Cursor-only features. Upstream uses the same method for Claude Code.
 
 So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads those through the adapter.
 

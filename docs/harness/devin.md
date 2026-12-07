@@ -22,7 +22,7 @@ This port covers Devin Local, which is the CLI and Devin Desktop. Devin Cloud se
 | `poteto-agent`, `comment-sicko` | Resolve the role through Models and pass the absolute paths to this adapter and `<pstack>/agents/<name>.md`. Tell the subagent to read the adapter first, then follow the agent file. A direct choice of `pstack:poteto-agent` or `pstack:comment-sicko` uses that custom profile's default model and tools. These profiles also carry their own adapter lookup instructions. |
 | Cursor agent frontmatter `model`, `is_background`, `readonly` | The generator strips these fields from the bundled briefs. Select the role's model via its Devin profile, pass background execution in the spawn call, and use the read-only selection below. A user-created Devin profile may use the supported `model:` and `allowed-tools:` fields. |
 | `readonly: true` | Use the read-only selection below. |
-| `readonly: false` | Resolve the role in Models, falling back to `subagent_general` when no model is configured. |
+| `readonly: false` | Default profile `subagent_general`. |
 | `environment: "cloud"` | A Local background subagent in its own Git worktree. Devin does not isolate a subagent's checkout, so create the worktree first and name its path and base commit in the brief. When you cannot create one, run the writers one after another and say so. |
 | `environment: "local"` | Omit. |
 | `cloud_base_branch: <b>` | Create the worktree from `<b>`. |
@@ -30,12 +30,12 @@ This port covers Devin Local, which is the CLI and Devin Desktop. Devin Cloud se
 | `resume` | `resume` with the agent id. A resumed subagent runs in the foreground. |
 | `file_attachments` | List the paths in the brief. |
 | Stopping a subagent | In the CLI, press `x` on the running subagent in the panel. For a foreground subagent, press `Esc` twice or `Ctrl+C` with an empty input. With a draft, `Ctrl+C` clears the draft first. Interrupting the parent parks subagents and they can resume on the next message. Confirm each stop separately. |
-| A subagent that spawns subagents | The parent dispatches nested work by default. Custom profiles can explicitly opt into nested spawning via `max-nesting`. |
+| A subagent that spawns subagents | The parent dispatches the nested work. |
 
 ### Read-only selection
 
 - When the task only needs read-only codebase tools or web search and has no required role model, use `subagent_explore`. Its tool access excludes file edits, shell commands, arbitrary URL fetches and integrations such as Slack.
-- When a role resolves a model or the task needs ordinary tools like shell access, use the resolved profile or `subagent_general` for the parent model. Tell it to make no edits and check `git status --short` before and afterward. This is an instruction to the worker. If the task requires enforced read-only access, use a profile whose actual tool permissions provide it or report the limitation.
+- When a role resolves a model or the task needs ordinary tools like shell access, use the resolved profile or `subagent_general` for the parent model. Tell it to make no edits and check `git status` afterward. This is an instruction to the worker. If the task requires enforced read-only access, use a profile whose actual tool permissions provide it or report the limitation.
 
 ## Models
 
@@ -63,10 +63,10 @@ In [Devin's default subagent model settings](https://docs.devin.ai/cli/subagents
 
 - Detect. Run `devin models list --format json`. The valid models are its `model_uid` values.
 - Defaults. Every role defaults to `inherit-parent`. A Cursor default slug is a choice only when the catalog lists the same `model_uid`.
-- Reload. Read the saved budget and role values from `pstack-models.md`. For each saved profile name, including every panel seat, open its definition under the Devin user config directory's `agents/` and read `model:` before checking the catalog or adjusting effort. Prefer the matching active profile when the CLI lists its source path. Treat `inherit-parent` and `auto` as aliases. If a definition or its `model:` is missing, or the model is unavailable, ask for a replacement before writing changes. The profile name is an identifier and may have any suffix.
+- Reload. Read the saved budget and role values from `pstack-models.md`. For each saved profile name, including every panel seat, open its definition in the Devin user config directory's `agents/` and read `model:` before checking the catalog or adjusting effort. Treat `inherit-parent` and `auto` as aliases. Skip Cursor's legacy slug migration for Devin role files.
 - Budget. The budget step applies only to a role with a pinned model. Pick the `model_uid` of the same family at the target effort from the catalog. Never build an identifier by hand.
-- Validate. Show the profile names and their resolved `model_uid` values before saving. Skip Cursor's legacy slug migration for Devin role files.
-- Write. Keep the saved profile name and file for every role or panel seat whose resolved model is unchanged. For a new or changed pin, use the selected profile or create a definition under the Devin user config directory's `agents/`. Use `pstack-<model_uid>` for the new file stem and `name:` when free, or add a suffix when occupied. Set `model: <model_uid>`, a one-line `description`, and a body that tells the worker to read the adapter and other files named in its brief first. Leave existing definitions intact. Save `pstack-models.md` without frontmatter, with the comment lines, `# defaults: 3`, `# budget`, and one line per role. Store the profile name, `inherit-parent`, or `auto` in each role entry. Never write inside `<pstack>`.
+- Validate. Check each pinned model's `model_uid` against the catalog before writing settings.
+- Write. Reuse a saved profile when its `model:` still matches the selected model. For a new pin, use a matching profile or create `pstack-<model_uid>.md` under the Devin user config directory's `agents/` with `name: pstack-<model_uid>`, `model: <model_uid>`, a one-line `description`, and a body that tells the worker to read the adapter and the files named in its brief. Reuse that filename only when the existing definition matches. Save `pstack-models.md` without frontmatter, with the comment lines, `# defaults: 3`, `# budget`, and one line per role. Store the profile name, `inherit-parent`, or `auto` in each role entry. Never write inside `<pstack>`.
 - Confirm. A new profile is available in the next session.
 
 ## Paths
@@ -97,7 +97,7 @@ Pick the source by what the skill needs. Read only this workspace's sessions.
 
 For SQLite on macOS and Linux, look for `sessions.db` in `$XDG_DATA_HOME/devin/cli/`, or `~/.local/share/devin/cli/` when unset. `DEVIN_SESSIONS_DIR` can move the database (documented since CLI v3000.11.92). `DEVIN_SESSION_STORE=files` selects an experimental file-backed store (v3000.11.205), so a SQLite database may be absent. On Windows, start with native history or exports and check the installed build's settings before assuming a store path. See the [CLI release notes](https://docs.devin.ai/cli/changelog/stable). When storage inspection needs shell or SQLite, use the parent or a shell-capable profile with a read-only brief and a read-only database connection. `subagent_explore` lacks those tools.
 
-When a parent export lacks a subagent's tool calls, mark its operations `UNVERIFIED`. Use the actual execution record to confirm that a tool ran. pstack does not create, store, or sync memory.
+When a parent export lacks a subagent's tool calls, mark its operations `UNVERIFIED`. A summary or a memory note never proves that a tool ran. pstack does not create, store, or sync memory.
 
 ## PR status and monitoring
 

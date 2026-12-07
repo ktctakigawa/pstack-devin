@@ -17,14 +17,14 @@
 
 `node scripts/generate-devin-tree.mjs` reads the mirror commit and writes the generated paths.
 
-- It adds an adapter link at the start of every imported skill body, including upstream entries without a title. This covers workflow references regardless of how they are written. The generated help also points to Benny's Local entry.
+- It adds an adapter link at the start of every imported skill body. This covers workflow references regardless of how they are written. The generated help also points to Benny's Local entry.
 - It gives agent briefs their own [Devin adapter](harness/devin.md) lookup, removes Cursor's model, background and read-only fields from their frontmatter, and replaces Poteto's Cursor-specific skill lookup.
 - It points a link to a file that this tree leaves out at that file on GitHub.
 - It writes the Devin manifest with upstream's version and `platforms: ["local"]`.
 - It adds one line under the title of Benny's `FOR_AGENTS.md` and of each `SKILL.md` in `automations/benny/`. The line sends Devin to the [Benny adapter](harness/devin-benny.md).
 - It copies each skill in `devin/skills/` into `skills/`. Edit a Devin-only skill there, never in `skills/`.
 
-`UPSTREAM` records the mirror commit the tree was generated from. Pass `--ref "$(cat UPSTREAM)"` to regenerate an adapter fix at the recorded commit. Review new upstream instructions for host assumptions and update the adapter where needed. The generator checks skill names and flags upstream frontmatter that would introduce new Devin runtime overrides. It preserves `disable-model-invocation`.
+`UPSTREAM` records the mirror commit the tree was generated from. Pass `--ref "$(cat UPSTREAM)"` to regenerate an adapter fix at the recorded commit. The generator fails when it detects a known Cursor term without a mapping. It also checks skill names and flags upstream frontmatter that would introduce new Devin runtime overrides. It preserves `disable-model-invocation`.
 
 `node scripts/generate-devin-tree.mjs --check` regenerates from the commit in `UPSTREAM` and fails when the files on disk differ. The **Check generated tree** workflow runs it on every pull request.
 
@@ -32,8 +32,9 @@
 
 1. Create a branch off `main`.
 2. Run `node scripts/generate-devin-tree.mjs`.
-3. Read the generated diff for new assumptions about the host. Add any mappings needed in the adapter and check the generated tree.
-4. Open a pull request.
+3. If it reports a Cursor name without an adapter row, add the row to `docs/harness/devin.md` and run it again.
+4. Read the diff of `skills/` for a new assumption about the host that the adapter does not cover.
+5. Open a pull request.
 
 ## Changing how Devin behaves
 
