@@ -65,7 +65,7 @@ Devin has no timer, and this run does not outlast its work.
 
 | Benny | Devin |
 | --- | --- |
-| Read-only workers that must not post to Slack | Use `subagent_explore` for codebase research, with Benny's line that forbids every Slack write in the brief. Keep Slack reads and shell steps in the coordinator. Check a worker's tool permissions before delegating and keep the step in the coordinator if the worker could post to Slack or its access is uncertain. |
+| Read-only workers that must not post to Slack | Profile `subagent_explore`, with Benny's line that forbids every Slack write in the brief. `subagent_explore` has read-only codebase tools and web search, so it cannot read Slack; work that needs Slack reads or a shell stays in the coordinator. A Devin subagent can inherit the session's MCP tools, so when you cannot confirm that it has no Slack send tool, do the work in the coordinator. |
 | A fix-phase code worker | The coordinator edits. |
 | `models.triage`, `models.reproduce`, `models.code`, `models.media_review` | Ignore. Roles follow the Devin adapter's Models section. |
 

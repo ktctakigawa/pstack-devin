@@ -18,7 +18,7 @@
 `node scripts/generate-devin-tree.mjs` reads the mirror commit and writes the generated paths.
 
 - It adds an adapter link at the start of every imported skill body. This covers workflow references regardless of how they are written. The generated help also points to Benny's Local entry.
-- It gives agent briefs their own [Devin adapter](harness/devin.md) lookup, removes Cursor's model, background and read-only fields from their frontmatter, and replaces Poteto's Cursor-specific skill lookup.
+- It gives agent briefs their own [Devin adapter](harness/devin.md) lookup, removes Cursor's `model` and `is_background` fields from their frontmatter, and replaces Poteto's Cursor-specific skill lookup.
 - It points a link to a file that this tree leaves out at that file on GitHub.
 - It writes the Devin manifest with upstream's version and `platforms: ["local"]`.
 - It adds one line under the title of Benny's `FOR_AGENTS.md` and of each `SKILL.md` in `automations/benny/`. The line sends Devin to the [Benny adapter](harness/devin-benny.md).

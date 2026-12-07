@@ -208,14 +208,15 @@ try {
       const path = `skills/${skill}/SKILL.md`;
       const text = files.get(path).bytes.toString("utf8");
       const bennyHelp = skill === "poteto-help"
-        ? "\n\nFor Benny help, read [Benny in Devin](../../docs/harness/devin-benny.md). Offer `/pstack:benny` or an explicit request such as \"run benny\". Follow the Benny entry skill only when the user asks to run it."
+        ? "\n\nFor Benny help, read [Benny in Devin](../../docs/harness/devin-benny.md) and cite [its public copy in the Devin port](https://github.com/ktctakigawa/pstack-devin/blob/main/docs/harness/devin-benny.md). " +
+          "Offer `/pstack:benny` or an explicit request such as \"run benny\". Follow the Benny entry skill only when the user asks to run it."
         : "";
       files.get(path).bytes = Buffer.from(prependInstructions(text, line + bennyHelp));
     }
     for (const [path, entry] of files) {
       if (!path.startsWith(`${AGENTS_DIR}/`) || !path.endsWith(".md")) continue;
       let text = entry.bytes.toString("utf8").replace(FRONTMATTER, (_block, fields) =>
-        `---\n${fields.replace(/^(model|is_background|readonly):.*(?:\n|$)/gm, "").trimEnd()}\n---\n`);
+        `---\n${fields.replace(/^(model|is_background):.*(?:\n|$)/gm, "").trimEnd()}\n---\n`);
       if (path === `${AGENTS_DIR}/poteto-agent.md`) {
         const cursorReadOrder = /Reads the `poteto-mode` skill's `SKILL\.md` in full before any work, including its inline Principles index\. Substituting `generalPurpose` skips that read and drifts\./;
         const cursorLookup = /Use the absolute path your parent gave you\. With no path, [^\n]+?(?= Navigate to a leaf)/;
