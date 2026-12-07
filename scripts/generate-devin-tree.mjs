@@ -161,11 +161,14 @@ try {
       let text = entry.bytes.toString("utf8").replace(FRONTMATTER, (_block, fields) =>
         `---\n${fields.replace(/^(model|is_background|readonly):.*(?:\n|$)/gm, "").trimEnd()}\n---\n`);
       if (path === `${AGENTS_DIR}/poteto-agent.md`) {
-        const cursorLookup = /Read the `poteto-mode` skill's `SKILL\.md` in full[^\n]+?(?= Navigate to a leaf)/;
-        if (!cursorLookup.test(text)) throw new Error(`${path}: review the upstream skill lookup before regenerating`);
+        const cursorReadOrder = /Reads the `poteto-mode` skill's `SKILL\.md` in full before any work, including its inline Principles index\. Substituting `generalPurpose` skips that read and drifts\./;
+        const cursorLookup = /Use the absolute path your parent gave you\. With no path, [^\n]+?(?= Navigate to a leaf)/;
+        if (!cursorReadOrder.test(text) || !cursorLookup.test(text)) {
+          throw new Error(`${path}: review the upstream skill lookup before regenerating`);
+        }
         text = text
-          .replace(/^description:.*$/m, "description: Poteto-mode delegate for code-writing and helper tasks. Start fresh for new tasks and resume only as directed by poteto-mode. Reads the Devin adapter and the full poteto-mode skill first.")
-          .replace(cursorLookup, "Read `skills/poteto-mode/SKILL.md` in full from that pstack root, including its inline Principles index.");
+          .replace(cursorReadOrder, "Reads the Devin adapter first, then the `poteto-mode` skill's `SKILL.md` in full, including its inline Principles index.")
+          .replace(cursorLookup, "Use the absolute skill path your parent gave you or open `skills/poteto-mode/SKILL.md` from that pstack root.");
       }
       const agentLine =
         `Before doing the task, read [the Devin adapter](../${ADAPTER}). Start from the absolute adapter or agent file path in your brief, or use this profile's source path if Devin shows it. ` +
