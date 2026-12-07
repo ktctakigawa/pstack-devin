@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Build the Lever
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 When the work isn't trivial, build the tool that does it (a codemod, script, generator, or rerunnable check) instead of doing it by hand. The bar is triviality, not repetition. Skip the tool only for a couple of obvious edits.
 
 - Do the first unit by hand, then build the tool and prove it by rerunning it on that unit. Make it safe to rerun.

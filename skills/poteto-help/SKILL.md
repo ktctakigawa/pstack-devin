@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
 
+For Benny help, read [Benny in Devin](../../docs/harness/devin-benny.md) and cite [its public copy in the Devin port](https://github.com/ktctakigawa/pstack-devin/blob/main/docs/harness/devin-benny.md). Offer `/pstack:benny` or an explicit request such as "run benny". Follow the Benny entry skill only when the user asks to run it.
+
 Answer the user's question about pstack, hand them a prompt they can send, and link the file the answer came from. For a help question, don't start the work. The user asked how, and a pstack run spends real tokens, so let them send the prompt.
 
 A message that asks for work, such as "use pstack to fix this bug", is not a help question. Read [`poteto-mode`](../poteto-mode/SKILL.md), do the work under it, and mention once that a Custom Mode keeps it on.
