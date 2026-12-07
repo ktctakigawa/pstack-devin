@@ -56,6 +56,7 @@ const TERMS = [
 const ROUTE_KEY = "Run another pstack skill";
 // Devin acts on these SKILL.md frontmatter keys, so an upstream skill that sets one would change how Devin runs it.
 const LIVE_KEYS = ["model", "subagent", "agent", "allowed-tools", "permissions", "triggers"];
+const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function walk(dir) {
@@ -72,6 +73,11 @@ function file(path) {
 
 function git(...args) {
   return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
+}
+
+function prependInstructions(text, instructions) {
+  return text.replace(/^(?:---\n[\s\S]*?\n---\n)?(?:\n*# [^\n]+\n)?\n*/, (prefix) =>
+    `${prefix.trimEnd()}${prefix ? "\n\n" : ""}${instructions}\n\n`);
 }
 
 const args = process.argv.slice(2);
@@ -111,7 +117,7 @@ try {
 
   const skills = readdirSync(join(pstack, SKILLS_DIR)).filter((name) => existsSync(join(pstack, SKILLS_DIR, name, "SKILL.md")));
 
-  function classify(skill) {
+  function findCursorNames(skill) {
     const dir = join(pstack, SKILLS_DIR, skill);
     const others = skills.filter((name) => name !== skill).join("|");
     const route = new RegExp(`the \\*\\*(?<bold>${others})\\*\\* skill|\`/(?<command>${others})\``, "g");
@@ -124,19 +130,18 @@ try {
       for (const term of TERMS) if (term.re.test(text)) usesCursorNames.add(term.key);
       if (text.split("\n").some(namesBareSkill)) usesCursorNames.add(ROUTE_KEY);
     }
-    const text = readFileSync(join(dir, "SKILL.md"), "utf8");
-    const wrap = usesCursorNames.size > 0 && /^# /m.test(text);
-    return { usesCursorNames, wrap };
+    return usesCursorNames;
   }
 
-  const classes = new Map(skills.map((skill) => [skill, classify(skill)]));
   const problems = [];
   const users = new Map();
-  for (const [skill, { usesCursorNames, wrap }] of classes) {
-    if (usesCursorNames.size > 0 && !wrap) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
+  for (const skill of skills) {
+    const usesCursorNames = findCursorNames(skill);
     for (const key of usesCursorNames) users.set(key, [...(users.get(key) ?? []), skill]);
     // Devin runs a skill by its folder name and lists it by its frontmatter `name`, so the two must match. The Agent Skills spec limits both to SKILL_NAME.
-    const frontmatter = readFileSync(join(pstack, SKILLS_DIR, skill, "SKILL.md"), "utf8").match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
+    const text = readFileSync(join(pstack, SKILLS_DIR, skill, "SKILL.md"), "utf8");
+    if (usesCursorNames.size > 0 && !/^# /m.test(text)) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
+    const frontmatter = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
     for (const key of LIVE_KEYS) {
       if (new RegExp(`^${key}:`, "m").test(frontmatter)) problems.push(`skills/${skill}/SKILL.md sets frontmatter \`${key}\`, which changes how Devin runs the skill`);
     }
@@ -199,16 +204,31 @@ try {
     const line =
       `In Devin, read [the Devin adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
       "It maps the Cursor names in pstack skills to Devin.";
-    for (const [skill, { wrap }] of classes) {
+    for (const skill of skills) {
       const path = `skills/${skill}/SKILL.md`;
       const text = files.get(path).bytes.toString("utf8");
-      if (wrap) files.get(path).bytes = Buffer.from(text.replace(/^(# .*)\n+/m, `$1\n\n${line}\n\n`));
+      const bennyHelp = skill === "poteto-help"
+        ? "\n\nFor Benny help, read [Benny in Devin](../../docs/harness/devin-benny.md) and cite [its public copy in the Devin port](https://github.com/ktctakigawa/pstack-devin/blob/main/docs/harness/devin-benny.md). " +
+          "Offer `/pstack:benny` or an explicit request such as \"run benny\". Follow the Benny entry skill only when the user asks to run it."
+        : "";
+      files.get(path).bytes = Buffer.from(prependInstructions(text, line + bennyHelp));
     }
-    // A plugin agent file without `model:` runs on Devin's default subagent model, so the plugin pins no model.
     for (const [path, entry] of files) {
       if (!path.startsWith(`${AGENTS_DIR}/`) || !path.endsWith(".md")) continue;
-      const text = entry.bytes.toString("utf8");
-      entry.bytes = Buffer.from(text.replace(/^---\n[\s\S]*?\n---/, (block) => block.replace(/^model:.*\n/gm, "")));
+      let text = entry.bytes.toString("utf8").replace(FRONTMATTER, (_block, fields) =>
+        `---\n${fields.replace(/^(model|is_background):.*(?:\n|$)/gm, "").trimEnd()}\n---\n`);
+      if (path === `${AGENTS_DIR}/poteto-agent.md`) {
+        const cursorReadOrder = /Reads the `poteto-mode` skill's `SKILL\.md` in full before any work, including its inline Principles index\. Substituting `generalPurpose` skips that read and drifts\./;
+        const cursorLookup = /Use the absolute path your parent gave you\. With no path, [^\n]+?(?= Navigate to a leaf)/;
+        text = text
+          .replace(cursorReadOrder, "Reads the Devin adapter first, then the `poteto-mode` skill's `SKILL.md` in full, including its inline Principles index.")
+          .replace(cursorLookup, "Use the absolute skill path your parent gave you or open `skills/poteto-mode/SKILL.md` from that pstack root.");
+      }
+      const agentLine =
+        `Before doing the task, read [the Devin adapter](../${ADAPTER}). Start from the absolute adapter or agent file path in your brief, or use this profile's source path if Devin shows it. ` +
+        "If neither is available, use the source path of an installed `pstack:` skill from Devin's catalog or its `base_dir` from `devin skills list --trigger user --json` to locate the pstack root. " +
+        "If you cannot locate the adapter, report the missing path to the parent or user. After reading it, follow its skill routing table and open any referenced `SKILL.md` directly.";
+      entry.bytes = Buffer.from(prependInstructions(text, agentLine));
     }
     const plugin = JSON.parse(readFileSync(join(pstack, "plugin.json"), "utf8"));
     const manifest = {
@@ -285,8 +305,7 @@ try {
       writeFileSync(join(ROOT, path), bytes);
       chmodSync(join(ROOT, path), executable ? 0o755 : 0o644);
     }
-    const wrapped = [...classes.values()].filter(({ wrap }) => wrap).length;
-    console.log(`${skills.length + devinSkills.length} skills, ${wrapped} SKILL.md files with the adapter line, upstream ${sha.slice(0, 7)}`);
+    console.log(`${skills.length + devinSkills.length} skills, ${skills.length} upstream skills with the adapter line, upstream ${sha.slice(0, 7)}`);
   }
 } finally {
   rmSync(tmp, { recursive: true, force: true });

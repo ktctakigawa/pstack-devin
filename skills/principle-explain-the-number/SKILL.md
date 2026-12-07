@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Explain the Number
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 - **Write the decision before you run.** Name the result that would change it, and the noise floor. Stop when the run-to-run spread is larger than the effect.
 - **Ask "why not double?"** Name the resource or code path that bounds the result, from a profile or counters taken during a run. A guess from reading the code is not a limiter.
 - **List what else the number could be measuring** (errors, skipped or cached work, code that never ran, an untuned side, noise, a piece too small to matter) and rule out each one with evidence.

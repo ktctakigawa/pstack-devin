@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Outcome-Oriented Execution
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 Optimize for the intended, verifiable end state rather than preserving smooth intermediate states.
 
 **Why:** Keeping every intermediate step fully stable often creates temporary compatibility code that becomes long-lived debt. Converge on the target architecture and prove correctness at explicit verification boundaries.

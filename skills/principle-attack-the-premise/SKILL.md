@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Attack the Premise
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 When two or more fixes that share one premise have failed the same gate, suspect the premise, not the fixes.
 
 - Write the premise down: the one sentence every failed fix assumed.

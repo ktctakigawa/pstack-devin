@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Experience First
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 When implementation convenience conflicts with user delight, choose delight.
 
 - Every feature, control, and option must be justified

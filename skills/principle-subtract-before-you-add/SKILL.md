@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Subtract Before You Add
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 When evolving a system, remove complexity first, then build. Default to subtraction.
 
 Make simplification a continual investment. Leave the design slightly simpler and more capable behind the same or smaller surface than you found it.

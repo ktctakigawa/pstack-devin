@@ -6,6 +6,8 @@ disable-model-invocation: true
 
 # Migrate Callers Then Delete Legacy APIs
 
+In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
+
 - Update tests to assert the new contract, and delete tests that only protect pre-refactor implementation details
 
 **When this applies:**
