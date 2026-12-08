@@ -1,6 +1,6 @@
 # Benny in Devin
 
-Read [the Devin adapter](devin.md) before applying these Benny-specific mappings to the two upstream Cursor Automations. Benny’s hard safety rules remain in force unless a mapping below changes one. The [entry skill](../../skills/benny/SKILL.md) owns invocation and report selection. It stays visible to the model for explicit natural-language requests.
+Read [the Devin adapter](devin.md) before applying these Benny-specific mappings to the two upstream Cursor Automations. Where the two disagree about a Benny file, this file wins. Benny’s hard safety rules remain in force unless a mapping below changes one. The [entry skill](../../skills/benny/SKILL.md) owns invocation and report selection. It stays visible to the model for explicit natural-language requests.
 
 Live Slack runs are untested. If a required preflight check fails or a required tool, action, or setting is missing, stop before any writes. Apply the documented fallback or omission for optional features.
 
