@@ -15,10 +15,11 @@ const BENNY_DIR = "automations/benny";
 const DEVIN_SKILLS_DIR = "devin/skills";
 const ADAPTER = "docs/harness/devin.md";
 const BENNY_ADAPTER = "docs/harness/devin-benny.md";
+const WORKFLOWS = "docs/other-devin-workflows.md";
 const MANIFEST = ".devin-plugin/plugin.json";
 const PIN = "UPSTREAM";
 // Repo-owned files that generated links may keep pointing at.
-const PRESENT = ["README.md", "LICENSE", ADAPTER, BENNY_ADAPTER];
+const PRESENT = ["README.md", "LICENSE", ADAPTER, BENNY_ADAPTER, WORKFLOWS];
 const OWNED = [SKILLS_DIR, AGENTS_DIR, GUIDE_DIR, BENNY_DIR, MANIFEST, PIN];
 const COMMAND = "node scripts/generate-devin-tree.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
@@ -204,14 +205,21 @@ try {
     const line =
       `In Devin, read [the Devin adapter](../../${ADAPTER}) once per session before you follow this skill. ` +
       "It maps the Cursor names in pstack skills to Devin.";
+    const history = `[workspace history](../../${WORKFLOWS}#history)`;
+    const workflowNotes = new Map([
+      ["setup-pstack", `For Devin role settings, follow [Setup](../../${WORKFLOWS}#setup).`],
+      ["poteto-mode", `When a playbook needs session evidence or pull request monitoring, use ${history} or [PR monitoring](../../${WORKFLOWS}#pr-monitoring). Pass the relevant section to the worker doing that step.`],
+      ...["recall", "automate-me", "reflect", "no-prose", "show-me-your-work"].map(skill =>
+        [skill, `When reading a session transcript, use ${history}.`]),
+    ]);
     for (const skill of skills) {
       const path = `skills/${skill}/SKILL.md`;
       const text = files.get(path).bytes.toString("utf8");
-      const bennyHelp = skill === "poteto-help"
-        ? "\n\nFor Benny help, read [Benny in Devin](../../docs/harness/devin-benny.md) and cite [its public copy in the Devin port](https://github.com/ktctakigawa/pstack-devin/blob/main/docs/harness/devin-benny.md). " +
+      const note = skill === "poteto-help"
+        ? "For Benny help, read [Benny in Devin](../../docs/harness/devin-benny.md) and cite [its public copy in the Devin port](https://github.com/ktctakigawa/pstack-devin/blob/main/docs/harness/devin-benny.md). " +
           "Offer `/pstack:benny` or an explicit request such as \"run benny\". Follow the Benny entry skill only when the user asks to run it."
-        : "";
-      files.get(path).bytes = Buffer.from(prependInstructions(text, line + bennyHelp));
+        : workflowNotes.get(skill);
+      files.get(path).bytes = Buffer.from(prependInstructions(text, note ? `${line}\n\n${note}` : line));
     }
     for (const [path, entry] of files) {
       if (!path.startsWith(`${AGENTS_DIR}/`) || !path.endsWith(".md")) continue;

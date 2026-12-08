@@ -11,13 +11,13 @@
 | Kind | Paths | Rule |
 | --- | --- | --- |
 | Generated | `skills/`, `agents/`, `docs/guide/`, `automations/benny/`, `.devin-plugin/plugin.json`, `UPSTREAM` | Never edit by hand. Regenerate. |
-| Written for Devin | `docs/harness/devin.md`, `docs/harness/devin-benny.md`, `devin/skills/`, `README.md`, `docs/devin-port.md`, `scripts/`, `.github/` | Edit in a pull request to `main`. |
+| Written for Devin | `docs/harness/`, `docs/other-devin-workflows.md`, `devin/skills/`, `README.md`, `docs/devin-port.md`, `scripts/`, `.github/` | Edit in a pull request to `main`. |
 
 ## The generator
 
 `node scripts/generate-devin-tree.mjs` reads the mirror commit and writes the generated paths.
 
-- It adds an adapter link at the start of every imported skill body. This covers workflow references regardless of how they are written. The generated help also points to Benny's Local entry.
+- It adds an adapter link at the start of every imported skill body. This covers workflow references regardless of how they are written. Skills that configure model roles, inspect transcripts or monitor pull requests also link to the relevant [task instructions](other-devin-workflows.md). The generated help points to Benny’s Local entry.
 - It gives agent briefs their own [Devin adapter](harness/devin.md) lookup, removes Cursor's `model` and `is_background` fields from their frontmatter, and replaces Poteto's Cursor-specific skill lookup.
 - It points a link to a file that this tree leaves out at that file on GitHub.
 - It writes the Devin manifest with upstream's version and `platforms: ["local"]`.
@@ -44,12 +44,10 @@ The [Claude Code adapter](https://github.com/cursor/plugins/blob/main/pstack/doc
 
 ## Known limits
 
-Devin registers `pstack:poteto-agent` and `pstack:comment-sicko` as custom profiles. A direct choice uses Devin's default subagent model and the profile's adapter lookup. When a pstack workflow delegates, it uses a configured role profile or falls back to `subagent_general` for the role. See the [model and tool selection rules](harness/devin.md#models).
-
-See [skill activation](harness/devin.md#skill-activation) for `disable-model-invocation`, `triggers` and Cursor's `paths` field. Benny keeps model discovery enabled for explicit natural-language requests and checks that request before starting.
+See the [model and tool mappings](harness/devin.md#models), [activation rules](harness/devin.md#skill-activation) and [Benny entry skill](../skills/benny/SKILL.md) for runtime behavior. The [README](../README.md#benny) lists the prerequisites and live-test status.
 
 ## Verification
 
-Record source checks and live checks separately. Run the generator's `--check` and `git diff --check`. In Devin Local, record the version, check `devin doctor` and both skill trigger lists, and try a small delegation, a workspace history read and a Cursor-only fallback. Check model reload with a saved profile whose name differs from its `model:`. Record the configured model separately from the runtime model and name any check you could not run.
-
-Devin Cloud is untested. Before adding `cloud` to the manifest's `platforms`, run those same checks in a Cloud session and add the Cloud mappings to the adapter.
+- **Every change.** Run `node scripts/generate-devin-tree.mjs --check` and `git diff --check`. Review the generated diff. Follow each moved link from its installed skill or agent and check that it reaches the intended section.
+- **Changed behavior.** Record the Devin Local version and exercise the affected workflow. For model changes, reload a saved profile whose name differs from its `model:` and distinguish the configured model from any runtime evidence. For activation changes, compare `devin skills list --trigger user` and `--trigger model` and check the affected invocation. The [CLI trigger reference](https://docs.devin.ai/cli/extensibility/skills#skill-triggers) and [product skill guide](https://docs.devin.ai/product-guides/skills) describe user-only activation. For a history change, retrieve a session in the target workspace. For a change to a fallback, exercise its unavailable case. Record source checks, live results and unverified cases separately.
+- **New platforms.** Before expanding the manifest, run the installation and affected workflows in that environment. For Cloud, check environment health, skill discovery, delegation, workspace history and Cursor-only fallbacks, then document the observed mappings and remaining limits.

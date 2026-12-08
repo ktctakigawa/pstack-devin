@@ -11,17 +11,13 @@ This skill is the only entry to Benny in Devin. Start only after an explicit req
 
 ## 1. Load the configuration
 
-Read `.devin/benny/configuration.yaml` in the workspace, or `~/.config/benny/configuration.yaml` when that is absent. The shape is [`configuration.example.yaml`](../../automations/benny/templates/configuration.example.yaml).
+Load the workspace configuration or its fallback from the [entry mapping](../../docs/harness/devin-benny.md#entry-and-trigger). Use the [configuration template](../../automations/benny/templates/configuration.example.yaml) for its shape. If neither file exists, stop and point the user to [Setup](../../docs/harness/devin-benny.md#setup) and [`setup-benny`](../../automations/benny/skills/setup-benny/SKILL.md).
 
-Compare the workspace's `origin` remote with `repository.url` using the repository identity rule in Benny in Devin. If they name different repositories, stop with no writes and tell the user to start the session in a checkout of the configured repository.
-
-If no file exists, do not post anything. Tell the user to set Benny up, point them at the Setup table in Benny in Devin and at [`setup-benny`](../../automations/benny/skills/setup-benny/SKILL.md), and stop.
+Check the workspace's `origin` against the configured repository using the [repository identity rule](../../docs/harness/devin-benny.md#repository-tracker-and-control). If the check fails, stop, explain why, and tell the user to start in a checkout of the configured repository.
 
 ## 2. Check the Slack tools
 
-Read the schemas of the session's Slack tools. The run needs a tool that reads a channel, one that reads a thread, and one that sends a message with a thread timestamp. If any is missing, report which and stop with no writes.
-
-Read the Slack user id the tools post as. If it differs from `slack.triage_identity_user_id`, stop with no writes.
+Check the required tool schemas and then the posting identity using the [Slack preflight rules](../../docs/harness/devin-benny.md#slack). If a requirement fails, explain which and stop before any writes.
 
 ## 3. List the unhandled reports
 
