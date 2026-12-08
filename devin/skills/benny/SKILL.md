@@ -15,7 +15,7 @@ Load the workspace configuration or its fallback from the [entry mapping](../../
 
 Check the workspace's `origin` against the configured repository using the [repository identity rule](../../docs/harness/devin-benny.md#repository-tracker-and-control). If the check fails, stop, explain why, and tell the user to start in a checkout of the configured repository.
 
-## 2. Check Slack
+## 2. Check the Slack tools
 
 Check the required tool schemas and then the posting identity using the [Slack preflight rules](../../docs/harness/devin-benny.md#slack). If a requirement fails, explain which and stop before any writes.
 
