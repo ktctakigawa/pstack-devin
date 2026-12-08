@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
 
+When reading a session transcript, use [workspace history](../../docs/other-devin-workflows.md#history).
+
 A guided flow for turning the user's working conventions into a skill agents will follow. The output is one `-mode` skill tailored to them (e.g. `jay-mode`, `priya-mode`).
 
 This skill orchestrates three others: an inline mining pass (see step 1), Cursor's built-in `create-skill` (authoring), and the **unslop** skill (prose discipline). It sequences them. It doesn't replace them.

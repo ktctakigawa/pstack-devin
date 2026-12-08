@@ -26,7 +26,7 @@ Installing the plugin does not activate poteto-mode. An invoked skill stays in t
 
 ## How the port works
 
-The skills, agents and guide are generated from Cursor's pstack. Each imported skill and agent points to the [Devin adapter](docs/harness/devin.md) before the workflow begins. The adapter covers tools, subagent fields, models, paths, history and Cursor-only features. Upstream uses the same method for Claude Code.
+The skills, agents and guide are generated from Cursor's pstack. Each imported skill and agent points to the [Devin adapter](docs/harness/devin.md) before the workflow begins. It maps tools, model roles, paths and Cursor-only features. Skills link to [task-specific procedures](docs/other-devin-workflows.md) when they need them. Upstream uses the same method for Claude Code.
 
 So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads those through the adapter.
 
@@ -36,30 +36,20 @@ So a skill can say `Task`, `/loop` or `claude-opus-5-5-xhigh-fast`. Devin reads 
 | --- | --- |
 | Surface | Devin Local, which is the CLI and Devin Desktop. Devin Cloud sessions are untested, so the plugin loads in Local only. |
 | Models | `subagent_general` uses the parent model. `subagent_explore` and a custom profile without a model pin use Devin's default subagent model. `/pstack:setup-pstack` can configure a pinned profile per role. |
-| Model diversity | A review panel on one model has no model diversity, and the skills say so in their report. A cross-vendor judge needs a role you pinned to another vendor's model. |
+| Model diversity | A review panel on one model has no model diversity, and the skills say so in their report. Configure judge profiles for provider diversity. Arena can still judge when the parent model is unknown and reports the unchecked provider comparison. |
 | Parallel writers | Devin does not isolate a subagent's checkout. Each writer gets its own Git worktree. |
-| History | Prefer Devin's workspace-scoped session view or an existing export. `devin --export <path>` writes each completed turn. The CLI may store sessions in SQLite or files, depending on its configuration. |
+| History | Prefer Devin's workspace-scoped session view or an existing export. `devin --export <path>` writes each completed turn. See [History](docs/other-devin-workflows.md#history) for earlier runs. |
 | Continued runs | You start a long run with `/goal`. Devin has no timer, so interval checks are skipped. |
 | Cursor-only features | Cursor Automations, webhook dashboards and `cursor-team-kit` are skipped with a one-line note. |
-| Benny | Cursor runs Benny as two cloud automations. Here `/pstack:benny` runs it once in your session, on the Slack reports you pick. See [Benny](#benny). |
+| Benny | Run the [Benny workflow](#benny) on demand. |
 
 The plugin does not set up a service, a scheduler or an API integration.
 
 ## Benny
 
-Benny triages Slack issue reports, then reproduces and fixes confirmed bugs. Upstream runs it as two Cursor Automations that react to each new post. This port keeps upstream's files in `automations/benny/` and adds one entry skill:
+Run `/pstack:benny` or explicitly ask to “run benny” in Devin Local. Benny reads the configured Slack channel once, lists reports for triage or follow-up, and handles only the reports you select. A help question leaves the channel unread.
 
-```text
-/pstack:benny
-```
-
-It reads the configured channel once, lists the reports that have no Benny verdict yet, and handles the ones you pick. Nothing runs between sessions. The [Benny adapter](docs/harness/devin-benny.md) lists every difference from upstream.
-
-You can also explicitly ask to "run benny". For a help question, Benny explains the workflow without reading the channel.
-
-You provide a Slack connection in your Devin session, such as the Slack MCP server, and a configuration in `.devin/benny/`. Replies are posted as the Slack user you signed in with. The plugin ships no Slack connection.
-
-Benny on Devin has not been run against a live Slack channel from Devin Local. Run it on a test channel first.
+Provide a Slack connection that can read the channel and threads and post threaded replies as the configured triage user. Set up your [Benny configuration](docs/harness/devin-benny.md#setup) before the run. Live Slack use from Devin Local is unverified.
 
 ## Learn the workflows
 

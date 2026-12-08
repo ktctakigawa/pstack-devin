@@ -7,6 +7,8 @@ description: Configure which models pstack uses per role and at what reasoning b
 
 In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
 
+For Devin role settings, follow [Setup](../../docs/other-devin-workflows.md#setup).
+
 Write `~/.cursor/rules/pstack-models.mdc`, an always-applied rule that sets pstack's model per role.
 
 ## Steps

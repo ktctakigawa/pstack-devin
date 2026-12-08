@@ -8,6 +8,8 @@ disable-model-invocation: true
 
 In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
 
+When reading a session transcript, use [workspace history](../../docs/other-devin-workflows.md#history).
+
 Keep one canonical log.
 
 ## The format

@@ -10,6 +10,8 @@ color: yellow
 
 In Devin, read [the Devin adapter](../../docs/harness/devin.md) once per session before you follow this skill. It maps the Cursor names in pstack skills to Devin.
 
+When a playbook needs session evidence or pull request monitoring, use [workspace history](../../docs/other-devin-workflows.md#history) or [PR monitoring](../../docs/other-devin-workflows.md#pr-monitoring). Pass the relevant section to the worker doing that step.
+
 Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
 
 ## Non-negotiables
