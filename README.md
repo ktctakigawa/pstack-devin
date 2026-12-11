@@ -59,6 +59,6 @@ Not every workflow has been run on Devin. A skill reports a missing model, tool,
 
 ## Upstream and maintenance
 
-`main` is the Devin distribution. The `cursor` branch mirrors the official `pstack/` directory, and an hourly job updates only that mirror. To take an upstream release, run `node scripts/generate-devin-tree.mjs` on a branch off `main` and open a pull request. Do not edit `skills/`, `agents/`, `docs/guide/` or `automations/` by hand. A check fails when they differ from the generator's output.
+`main` is the Devin distribution. The `cursor` branch mirrors the official `pstack/` directory, and a GitHub Actions job is scheduled to check for upstream changes every hour. See [how to verify the sync history](docs/devin-port.md#checking-mirror-sync). To take an upstream release, run `node scripts/generate-devin-tree.mjs` on a branch off `main` and open a pull request. Do not edit `skills/`, `agents/`, `docs/guide/` or `automations/` by hand. A check fails when they differ from the generator's output.
 
 [Maintenance and verification](docs/devin-port.md) · [Contributing](.github/CONTRIBUTING.md) · [Reporting security issues](.github/SECURITY.md) · [MIT license and upstream copyright](LICENSE)

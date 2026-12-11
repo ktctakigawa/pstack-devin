@@ -4,7 +4,7 @@
 
 ## Branches
 
-`cursor` contains exactly the Git tree at `cursor/plugins:<revision>:pstack`. Each mirror commit records its source in an `Upstream-Commit` trailer. The **Mirror official Cursor pstack** workflow advances it every hour and can be run by hand from Actions. Do not edit `cursor`.
+`cursor` contains exactly the Git tree at `cursor/plugins:<revision>:pstack`. Each mirror commit records its source in an `Upstream-Commit` trailer. The **Mirror official Cursor pstack** workflow is scheduled at 17 minutes past every hour and can be run by hand from Actions. It advances the branch when the upstream pstack tree changes. Do not edit `cursor`.
 
 `main` holds two kinds of file.
 
@@ -12,6 +12,19 @@
 | --- | --- | --- |
 | Generated | `skills/`, `agents/`, `docs/guide/`, `automations/benny/`, `.devin-plugin/plugin.json`, `UPSTREAM` | Never edit by hand. Regenerate. |
 | Written for Devin | `docs/harness/`, `docs/other-devin-workflows.md`, `devin/skills/`, `README.md`, `docs/devin-port.md`, `scripts/`, `.github/` | Edit in a pull request to `main`. |
+
+## Checking mirror sync
+
+GitHub Actions can delay or drop scheduled runs. The schedule avoids the start of the hour, when GitHub reports heavier load. [GitHub Actions schedule documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+
+Open the [sync history](https://github.com/ktctakigawa/pstack-devin/actions/workflows/sync-cursor.yml?query=event%3Aschedule) or list recent successful scheduled runs with the GitHub command-line tool.
+
+~~~sh
+gh run list --repo ktctakigawa/pstack-devin --workflow sync-cursor.yml \
+  --branch main --event schedule --status success --limit 48 --json startedAt,url
+~~~
+
+Use the start times to spot gaps, including the time since the latest success. Runs using the updated workflow record the exact fetch time (UTC) and upstream commit in the run summary, even when the tree is unchanged. For earlier runs, use the start time as an estimate. Check the job result to see whether the sync completed successfully.
 
 ## The generator
 
