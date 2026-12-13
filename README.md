@@ -51,6 +51,8 @@ Run `/pstack:benny` or explicitly ask to “run benny” in Devin Local. Benny r
 
 Provide a Slack connection that can read the channel and threads and post threaded replies as the configured triage user. Set up your [Benny configuration](docs/harness/devin-benny.md#setup) before the run. Live Slack use from Devin Local is unverified.
 
+The [Benny journal](docs/harness/devin-benny.md#local-journal) requires Node.js 22 or later and coordinates sessions that share the same private state directory.
+
 ## Learn the workflows
 
 Use the [guide](docs/guide/README.md) or ask `/pstack:poteto-help` for a task-specific prompt. The guide is upstream's text, so its commands appear without the `pstack:` prefix. The [original upstream README](https://github.com/cursor/plugins/blob/main/pstack/README.md) documents the Cursor distribution.

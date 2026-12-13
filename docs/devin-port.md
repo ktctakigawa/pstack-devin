@@ -75,3 +75,17 @@ Use Node.js 22 or later. Run `node --test scripts/*.test.mjs` for the maintainer
 - Review each submitted cart file before running `node scripts/compare-devin-runs.mjs score ROOT --run-reviewed-tests`. This runs local JavaScript with limited filesystem permissions and an empty environment. Use reviewed fixtures because Node's permission mode does not restrict all resources. The score records independent acceptance, the original suite, and whether the submitted tests fail on the old implementation and pass on the submitted and independent correct implementations. It then reports how many of four neighboring faults were detected.
 
 Optional `ROOT/<arm>/run.json` fields are `requested_model`, `requested_profiles`, `skill_command`, `wall_ms`, `exit_code`, `first_source_change_at`, `first_test_change_at`, and `first_failed_test_at`. Times for test order are recorded ISO timestamps from the actual session. A test rerun after the session cannot supply the earlier failure timestamp. Optional `children.json` accepts the parent `session_id` and `children` entries with `agent_id`, `model`, `tools`, `reasoning_effort`, and `fast`. Use recorded execution metadata for these fields. Missing and unlinked evidence stays unverified.
+
+### Local update and rollback rehearsal
+
+Run `node scripts/devin-release.mjs prepare GOOD_SHA CANDIDATE_SHA NEW_DIRECTORY` with full Local distribution commits. Choose the known working commit from a previously verified release. The generated `update/.devin/config.json` and `rollback/.devin/config.json` contain independent GitHub source pins. Use them in separate disposable workspaces with isolated Devin configuration, cache and session storage. Use a distribution commit from `main`, instead of the mirror commit recorded in `UPSTREAM`.
+
+Start a new session in the isolated update workspace. Use the skill inventory to check discovery and its resolved root. Compare the installation using `node scripts/devin-release.mjs verify update CANDIDATE_SHA INSTALLED_ROOT`. If the update or runtime check fails, keep the evidence and start the rollback workspace pinned to the known commit. Repeat discovery and run `verify rollback GOOD_SHA INSTALLED_ROOT`. Record rollback failure separately if it occurs. A file comparison establishes the release contents. Runtime checks establish behavior.
+
+For an unpinned update use `devin plugins update pstack` followed by a new session. Check for managed policy and duplicate-source conflicts. A `--local` installation links a folder and follows that folder's changes. Verify pinned GitHub installs independently. [Devin plugin commands](https://docs.devin.ai/cli/extensibility/plugins/overview)
+
+### Cloud compatibility trial
+
+Run `node scripts/build-devin-cloud-trial.mjs NEW_DIRECTORY` to build an opt-in Cloud-only trial. Validate it with `node scripts/build-devin-cloud-trial.mjs --check DIRECTORY`. The trial contains a user-invoked diagnostic skill and three portable upstream skills. Its read-only brief is guidance for a Cloud worker when available. The Local release retains its Local manifest.
+
+In an isolated authorized Cloud trial, follow the package's `docs/cloud-trial.md` and record environment, discovery, delegation, result retrieval, artifacts, history and fallback individually. Cloud runtime behavior requires separate verification. The bundle excludes Benny, hooks, executable scripts and Local settings.

@@ -23,9 +23,7 @@ Check the required tool schemas and then the posting identity using the [Slack p
 
 Read the top-level messages of `slack.source_channel_id` from the last seven days, or the range the user gave. Leave out join, leave and other system messages.
 
-For each message with replies, read the thread. A report is handled when the thread holds a verdict, as Benny in Devin defines one. Every other top-level message is unhandled.
-
-A handled report needs a second look when someone other than the triage identity replied after its latest verdict. List those apart from the unhandled ones.
+Read the complete thread snapshot for each report and use [the Local journal](../../docs/harness/devin-benny.md#local-journal) with `inspect` to classify it. Use the reported digest as the selection version. List second looks separately. List interrupted or pending work and confirmed verdicts whose reproduction is still incomplete separately. An old verdict without a journal entry remains handled.
 
 Read only. Post nothing in this step.
 
@@ -39,9 +37,10 @@ Ask which to handle: all, some, or none. When you cannot ask, or the user picks 
 
 Do not run two reports in parallel. For each one:
 
-1. Take its channel id and message timestamp as the trigger.
-2. Read [`triage-issue-reports`](../../automations/benny/skills/triage-issue-reports/SKILL.md) and follow it to its single verdict.
-3. If the verdict's marker is `bug` or `performance`, read [`reproduce-and-fix-issues`](../../automations/benny/skills/reproduce-and-fix-issues/SKILL.md) and follow it for the same report. Otherwise go to the next report.
+1. Fetch the latest complete thread and acquire its journal lock with the selected digest. Stop if the journal detects a change. If an operation is pending, reconcile it from verified evidence before doing further work. Never resend a pending operation. If the connector proves that the operation did not write, record the rejection and apply any required compensation before ending the report.
+2. For an unhandled report or a second look, read [`triage-issue-reports`](../../automations/benny/skills/triage-issue-reports/SKILL.md) and follow it to one journal-confirmed verdict.
+3. For a newly confirmed `bug` or `performance` verdict, or a selected report with incomplete reproduction, read [`reproduce-and-fix-issues`](../../automations/benny/skills/reproduce-and-fix-issues/SKILL.md) and follow it for the same report. Continue from its trusted verdict without posting it again. Record the observed reproduction outcome with the journal.
+4. Use the journal before each external write and confirm the result after a fresh read. Release the lock at the end, including when a pending operation must be left for later review.
 
 A report that stops fail-closed does not stop the run. Record why and go to the next one.
 

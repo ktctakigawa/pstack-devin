@@ -46,6 +46,51 @@ Benny names no Slack tool. Use the Slack tools this session has, which usually c
 | `slack.triage_identity_user_id` | The Slack user id that the session's tools post as. Read it from the Slack tools and require it to equal the configured value. |
 | A verdict that ends with a marker | Require the configured triage identity as author. Strip only verified, automatically appended trailing lines from this Slack connection. Require exactly one configured marker and a valid final marker line, with an optional tracker URL only where that form allows it. Use this check for listing and repro. Send the marker as the last line. |
 
+## Local journal
+
+Use `node <pstack>/skills/benny/journal.mjs COMMAND`. Pass one JSON value to standard input with a structured input facility. You can also use a private file created with a file tool and redirect it to the command. Keep report text out of shell arguments, interpolated shell code, public output, and persistent journal files. Delete a private handoff file after consumption. Use the actual Slack connector for reads and posts.
+
+Each call includes `config` and `thread`. Set `connected` after verifying the connector schema, workspace, source channel and posting identity. Read `origin` separately and resolve SSH aliases before supplying it. Copy the configured markers and `tracker_attribute` as `trackerAttribute`. Supply only literal `footerLines` already verified for this connector.
+
+~~~json
+{
+  "config": {
+    "repository": "https://github.com/example/example",
+    "origin": "git@github.com:example/example.git",
+    "workspace": "T1234",
+    "channel": "C1234",
+    "poster": "U1234",
+    "identity": "U1234",
+    "connected": true,
+    "markers": {"bug":"[benny:bug]","performance":"[benny:performance]","other":"[benny:other]"},
+    "trackerAttribute": "tracker",
+    "footerLines": []
+  },
+  "thread": {
+    "workspace": "T1234",
+    "channel": "C1234",
+    "ts": "1700000000.000001",
+    "messages": [{"ts":"1700000000.000001","user":"U2345","text":"Sample report"}]
+  }
+}
+~~~
+
+Supply a complete, freshly read thread with its root message. Each reply has its timestamp, author and text. Include the connector's edit or revision identifier in `revision` when available. Follow existing tracker, draft pull request, Slack identity and user-approval rules.
+
+| Command | Use |
+| --- | --- |
+| `inspect` or `status` | Read the classification, digest, pending state and lock status. Show the selection menu and await the user's choice. |
+| `acquire` | Fetch the selected thread again and supply its original `selectedDigest`. Keep the returned `token` private. With `recoveryOnly`, reconcile the pending operation before another write. |
+| `prepare` | Immediately before an external write, recheck the connection and fetch the latest thread. Supply `token`, a stable `action`, and `kind`. Use `slack-verdict` for the verdict, `slack-reply` for another reply in this source thread, or `external` for other supported external writes. For source-thread posts include the intended `expectedText`. For a verdict also include `expectedType`. |
+| `confirm` | Fetch the thread after the write. Supply `token`, the same `action` and the verified `reference`. Use the Slack timestamp for a source-thread post, or a clean HTTPS reference confirmed by the connector or forge for an external operation. Every source-thread post must match the prepared text and posting identity. A verdict must also match its prepared marker. Stop with the operation pending if evidence is missing or ambiguous. |
+| `resolve-rejected` | Use only after the connector explicitly confirms rejection with no side effect, or if the coordinator can prove it did not dispatch the write. Supply the same `token` and `action`, unchanged fresh thread, and `proof: "connector-rejected"` or `proof: "never-dispatched"`. Timeouts, missing messages and unknown results are insufficient. Follow the original workflow's compensation rule using a distinct journal action. A rejected action can be retried only after a new explicit user selection, with a new lock and `retryRejected: true`. |
+| `release` | Release your lock with its `token`. A pending operation is retained. |
+| `recover` | After the user confirms that the previous run has stopped, supply `operatorConfirmedStopped: true` and the original `token` from the private lease file. A lock interrupted before its first lease was published can be recovered with operator confirmation alone. Recovery removes only validated private journal files inside the lock. Acquire the fresh thread and reconcile any pending operation. |
+
+Record a completed reproduction by preparing and confirming `action: "repro-outcome"`, `kind: "local"` and the observed reference `done`, `blocked` or `not-reproduced`. An existing verdict without journal history stays handled. Resume a local incomplete reproduction from its verified verdict without reposting it.
+
+All sessions must use the same private state directory for local coordination. The default is under the operating system state directory. `PSTACK_BENNY_STATE_DIR` overrides it with an absolute private path. Exclusion does not extend to other devices or separate state directories. A timeout, uncertain confirmation, old snapshot or elapsed time does not authorize a resend.
+
 ## Waits and budgets
 
 Devin has no timer, and this run does not outlast its work.
