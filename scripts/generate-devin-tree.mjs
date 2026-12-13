@@ -5,6 +5,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSyn
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { FRONTMATTER, ROUTE_KEY, TERMS, activeFrontmatterKeys, mappingProblems } from "./adapter-check.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILLS_DIR = "skills";
@@ -25,39 +26,6 @@ const COMMAND = "node scripts/generate-devin-tree.mjs";
 const GITHUB = "https://github.com/cursor/plugins";
 const LINK = /\]\(([^)\s]+)\)/g;
 
-const TERMS = [
-  { key: "`Task`", re: /`Task`|\bTask (tool|subagent|call)/ },
-  { key: "`AskQuestion`", re: /AskQuestion/ },
-  { key: "todolist", re: /\btodo ?list\b/i },
-  { key: "generalPurpose", re: /generalPurpose/ },
-  { key: "poteto-agent", re: /poteto-agent/ },
-  { key: "comment-sicko", re: /comment-sicko/ },
-  { key: "`readonly: true`", re: /readonly: (true|false)|readonly\/Ask/ },
-  { key: "`environment: \"cloud\"`", re: /environment: "(cloud|local)"/ },
-  { key: "cloud_base_branch", re: /cloud_base_branch/ },
-  { key: "`run_in_background: true`", re: /run_in_background/ },
-  { key: "`resume`", re: /`resume`/ },
-  { key: "`file_attachments`", re: /file_attachments/ },
-  { key: "claude-", re: /\bclaude-[a-z]+-\d/ },
-  { key: "grok-", re: /\bgrok-\d/ },
-  { key: "gpt-", re: /\bgpt-\d/ },
-  { key: "gemini-", re: /\bgemini-\d/ },
-  { key: "inherit-parent", re: /inherit-parent/ },
-  { key: "pstack-models.mdc", re: /pstack-models\.mdc/ },
-  { key: ".cursor/skills/", re: /\.cursor\/skills/ },
-  { key: "~/.cursor/plugins/", re: /\.cursor\/plugins|\.cursor-plugin/ },
-  { key: ".cursor/rules/", re: /\.cursor\/rules|always-applied rule/ },
-  { key: "agent-transcripts", re: /agent-transcripts|\.cursor\/projects/ },
-  { key: "Cursor-only features", re: /Bugbot|Cursor [Aa]utomation|cursor\.(sh|com)\/automations|[Cc]loud [Aa]gent|built-in PR tool/ },
-  { key: "`/loop`", re: /\/loop\b/ },
-  { key: "Custom Mode", re: /Custom Mode/ },
-  { key: "cursor-team-kit", re: /cursor-team-kit|control-ui|control-cli|\bdeslop\b/ },
-  { key: "`/create-skill`", re: /\/create-skill\b/ },
-];
-const ROUTE_KEY = "Run another pstack skill";
-// Devin acts on these SKILL.md frontmatter keys, so an upstream skill that sets one would change how Devin runs it.
-const LIVE_KEYS = ["model", "subagent", "agent", "allowed-tools", "permissions", "triggers"];
-const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 function walk(dir) {
@@ -142,18 +110,16 @@ try {
     // Devin runs a skill by its folder name and lists it by its frontmatter `name`, so the two must match. The Agent Skills spec limits both to SKILL_NAME.
     const text = readFileSync(join(pstack, SKILLS_DIR, skill, "SKILL.md"), "utf8");
     if (usesCursorNames.size > 0 && !/^# /m.test(text)) problems.push(`skills/${skill}/SKILL.md uses Cursor names but has no H1`);
-    const frontmatter = text.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? "";
-    for (const key of LIVE_KEYS) {
-      if (new RegExp(`^${key}:`, "m").test(frontmatter)) problems.push(`skills/${skill}/SKILL.md sets frontmatter \`${key}\`, which changes how Devin runs the skill`);
+    const frontmatter = text.match(FRONTMATTER)?.[1] ?? "";
+    for (const key of activeFrontmatterKeys(frontmatter)) {
+      problems.push(`skills/${skill}/SKILL.md sets frontmatter \`${key}\`, which changes how Devin runs the skill`);
     }
     const name = frontmatter.match(/^name:(.*)$/m)?.[1].trim().replace(/^(["'])(.*)\1$/, "$2");
     if (name !== skill) problems.push(`skills/${skill}/SKILL.md has name ${JSON.stringify(name ?? "")}, not its folder name ${skill}`);
     if (!SKILL_NAME.test(skill) || skill.length > 64) problems.push(`skills/${skill} is not lowercase words joined by hyphens, at most 64 characters`);
   }
   const adapter = readFileSync(join(ROOT, ADAPTER), "utf8");
-  for (const [key, using] of users) {
-    if (!adapter.includes(key)) problems.push(`Devin adapter has no row for ${key}, used by ${using.join(", ")}`);
-  }
+  problems.push(...mappingProblems(adapter, users));
   const devinSkills = existsSync(join(ROOT, DEVIN_SKILLS_DIR)) ? readdirSync(join(ROOT, DEVIN_SKILLS_DIR)).filter((name) => existsSync(join(ROOT, DEVIN_SKILLS_DIR, name, "SKILL.md"))) : [];
   for (const skill of devinSkills) {
     if (skills.includes(skill)) problems.push(`${DEVIN_SKILLS_DIR}/${skill} has the name of an upstream skill`);
